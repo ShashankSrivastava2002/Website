@@ -20,7 +20,7 @@
   --muted: #616c7a;
   --line: rgba(20, 25, 29, 0.09);
   --line-2: rgba(20, 25, 29, 0.16);
-  --accent: #2e7d76;
+  --accent: #29716a;
   /* derived, so it follows the section accent below instead of pinning the
      base teal into every tinted surface */
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -163,7 +163,11 @@ body {
    now-playing/card and chat-dock/career collisions. Density is absorbed by
    .scroll-col instead. Released on narrow screens,
    where a column of stacked cards genuinely is a scrolling document. */
-@media (min-width: 769px) {
+/* 1101px, not 769px: between the two every section has already collapsed to
+   one column, and holding that inside a fixed 100dvh stage squeezed
+   Experience's accordion into a ~230px scroll box — one and a half cards on
+   an iPad in landscape. Below 1101px the page scrolls as a document. */
+@media (min-width: 1101px) {
   /* Scoped to the single-screen app shell. /colophon, /privacy and the 404 are
      ordinary long documents on the same stylesheet — locking html globally
      trapped them with their content below the fold and no way to reach it.
@@ -214,7 +218,7 @@ body::before {
 @property --accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #2e7d76;
+  initial-value: #29716a;
 }
 
 [data-section] {
@@ -226,11 +230,11 @@ body::before {
 }
 
 [data-section="about"] {
-  --accent: #3d7a5f;
+  --accent: #376e56;
 }
 
 [data-section="contact"] {
-  --accent: #2d8579;
+  --accent: #277268;
 }
 
 /* ====================================================================== */
@@ -363,7 +367,7 @@ body::before {
 }
 
 .nav-icon:hover {
-  background: rgba(46, 125, 118, 0.2);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .nav-icon:active {
@@ -392,7 +396,10 @@ body::before {
 .nav-index {
   font-size: var(--text-micro);
   letter-spacing: var(--track-ui);
-  color: var(--line-2);
+  /* Was --line-2, a 16% border tint, which put the numerals at 1.4:1 —
+     present but unreadable. --muted is the quietest text colour that still
+     clears AA; the label beside it stays louder through size and spacing. */
+  color: var(--muted);
   transition: color 0.25s var(--ease);
 }
 
@@ -763,9 +770,61 @@ body::before {
   }
 }
 
+/* Phones. The pill measured 493px — five labels plus three icon buttons —
+   so on any screen under ~510px it ran off both edges, cutting HOME and half
+   of WORK off the left. Tighter labels bring the five sections to ~270px, and
+   the three utility icons step out: each one is duplicated on the page (the
+   chat is the Home hero, CV and GitHub lead the Contact links). */
+@media (max-width: 560px) {
+  .nav {
+    max-width: calc(100vw - 24px);
+    top: 12px;
+    padding: 4px;
+  }
+
+  .nav-utils {
+    display: none;
+  }
+
+  .nav-item {
+    padding: 9px 9px;
+  }
+
+  .nav-label--short {
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+  }
+}
+
 @media (max-width: 1180px) {
   .chat-dock:not([data-section="home"]) {
     display: none;
+  }
+}
+
+/* Below ~1100px the figure, centred, reaches into the dock's 430px column, and
+   the greeting and replies ran straight across its black chest — measured
+   unreadable at tablet and phone widths. Under the nav breakpoint the chat
+   sits on its own glass sheet, so it reads wherever the figure happens to be. */
+@media (max-width: 1180px) {
+  .chat-dock .chat {
+    padding: 14px 16px 16px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+}
+
+/* Phones: the dock spans the width with the standard gutter, and a shorter
+   log keeps the figure's head clear of it. */
+@media (max-width: 768px) {
+  .chat-dock {
+    left: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
   }
 }
 
@@ -804,6 +863,14 @@ body::before {
   flex-direction: column;
   gap: 10px;
   scrollbar-width: thin;
+}
+
+/* Phones: a shorter log keeps the figure's head clear of the dock. Kept
+   after the base rule so it wins on source order. */
+@media (max-width: 768px) {
+  .chat-log {
+    max-height: 132px;
+  }
 }
 
 .chat-msg {
@@ -1152,24 +1219,29 @@ body::before {
 .md-tab-role,
 .md-tab-period {
   font-family: var(--mono);
-  font-size: var(--text-nano);
+  /* Up from --text-nano (8px): the dates are what a reader scans the rail
+     for, and 8px mono was the smallest running text on the site. */
+  font-size: var(--text-micro);
   letter-spacing: var(--track-wide);
   color: var(--muted);
   transition: color 0.25s var(--ease);
 }
 
-/* Unselected entries drop well back, the way theirs do — the rail should read
-   as one thing with a current position, not as five equal options. */
-.md-tab:not([data-active="true"]) {
-  opacity: 0.5;
+/* Unselected entries drop back, so the rail reads as one thing with a
+   current position rather than as five equal options. They drop back through
+   colour, not opacity: at opacity 0.5 the names and dates fell to 1.9-2.4:1,
+   unreadable for entries that are still live controls. --muted is the
+   quietest colour that clears AA; the station dot carries the rest. */
+.md-tab:not([data-active="true"]) .md-tab-name {
+  color: var(--muted);
 }
 
-.md-tab:hover {
-  opacity: 0.82;
+.md-tab:not([data-active="true"])::before {
+  opacity: 0.6;
 }
 
-.md-tab[data-active="true"] {
-  opacity: 1;
+.md-tab:hover .md-tab-name {
+  color: var(--ink-2);
 }
 
 .md-tab[data-active="true"] .md-tab-name {
@@ -1395,6 +1467,13 @@ body::before {
     display: contents;
   }
 
+  /* display: contents drops the rail's own 22px left padding, which is the
+     room the timeline stations (left: -22px) hang in — on a phone the dots
+     sat half off the screen edge. The tabs carry the indent instead. */
+  .md-tab {
+    margin-left: 22px;
+  }
+
   .md-detail {
     max-height: none;
     padding: 4px 0 20px;
@@ -1507,6 +1586,8 @@ body::before {
 .about-foot {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: 15px;
@@ -1516,6 +1597,26 @@ body::before {
   font-size: var(--text-micro);
   letter-spacing: var(--track-wide);
   color: var(--muted);
+}
+
+.about-foot-links {
+  display: flex;
+  gap: 4px;
+  /* pulled out by its own padding so the text still aligns with the rule */
+  margin: -6px -6px -6px 0;
+}
+
+.about-foot-links a {
+  padding: 6px;
+  border-radius: var(--radius-chip);
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.about-foot-links a:hover {
+  color: var(--ink);
+  background: var(--panel-solid);
 }
 
 /* --- about layout ------------------------------------------------------
@@ -1972,6 +2073,44 @@ body::before {
   transition: transform 0.3s var(--ease);
 }
 
+/* Experience, Lab and About run their card column down to 62px above the floor and
+   out to within ~184px of the right edge; the full card is 185px wide and
+   overlapped the column's last card by about 23x26px. On those two the card
+   folds to its artwork and opens again on hover or focus, so the link is
+   still there and nothing sits on top of the content. */
+[data-section="work"] .nowplaying:not(:hover):not(:focus-visible),
+[data-section="lab"] .nowplaying:not(:hover):not(:focus-visible),
+[data-section="about"] .nowplaying:not(:hover):not(:focus-visible) {
+  gap: 0;
+  padding: 7px;
+}
+
+[data-section="work"] .nowplaying:not(:hover):not(:focus-visible) .np-text,
+[data-section="lab"] .nowplaying:not(:hover):not(:focus-visible) .np-text,
+[data-section="about"] .nowplaying:not(:hover):not(:focus-visible) .np-text {
+  display: none;
+}
+
+/* Phones. On Home the chat dock spans the bottom edge and the card sat on
+   top of its input; there it steps out. Elsewhere it folds to its artwork,
+   a small corner button over a scrolling page rather than a 185px slab. */
+@media (max-width: 768px) {
+  [data-section="home"] .nowplaying {
+    display: none;
+  }
+
+  .nowplaying:not(:focus-visible) {
+    right: 16px;
+    bottom: 16px;
+    gap: 0;
+    padding: 7px;
+  }
+
+  .nowplaying:not(:focus-visible) .np-text {
+    display: none;
+  }
+}
+
 .nowplaying:hover {
   transform: translateY(-2px);
 }
@@ -2012,6 +2151,11 @@ body::before {
 }
 .np-label i:nth-child(3) {
   animation-delay: 0.3s;
+}
+
+/* The bars sat 3px from the first letter, so they read as part of the word. */
+.np-label i:nth-child(3) {
+  margin-right: 5px;
 }
 
 @keyframes eq {
@@ -2086,6 +2230,19 @@ body::before {
   letter-spacing: 0.08em;
   text-decoration: none;
   transition: transform 0.22s var(--ease);
+}
+
+/* Present to assistive tech, absent from the layout. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip-link:focus-visible {
@@ -2204,7 +2361,11 @@ body::after {
 
 .doc-back {
   display: inline-block;
-  margin-bottom: 42px;
+  /* 17px tall as bare text; the padding makes it a 33px target and the
+     negative margin keeps the text exactly where it was. */
+  padding: 8px 10px;
+  margin: -8px -10px 34px;
+  border-radius: var(--radius-control);
   font-family: var(--mono);
   font-size: var(--text-label);
   letter-spacing: 0.12em;
@@ -2569,6 +2730,38 @@ body[data-away="true"] .medallion {
   transform: translateY(1px) scale(0.99);
 }
 
+/* Secondary actions under the flow: start over, and the copy fallback for a
+   visitor whose browser has no mail app behind mailto:. Quiet text buttons,
+   but 32px tall so they are a real target. */
+.cchat-aux {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.cchat-aux button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.cchat-aux button:hover {
+  color: var(--ink);
+  background: var(--panel-solid);
+}
+
 /* ====================================================================== */
 /* love shots                                                              */
 /* ====================================================================== */
@@ -2769,7 +2962,9 @@ body[data-away="true"] .medallion {
   text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--accent) 55%, transparent);
+  /* Inactive cards recede through colour, but every line still clears AA —
+     the mixes these replaced put inactive text at 2.5-3.3:1. */
+  color: var(--muted);
   transition: color 0.4s var(--ease);
 }
 
@@ -2786,7 +2981,7 @@ body[data-away="true"] .medallion {
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  color: var(--muted);
   transition: color 0.4s var(--ease);
 }
 
@@ -2797,7 +2992,7 @@ body[data-away="true"] .medallion {
   -webkit-line-clamp: 2;
   font-size: var(--text-body);
   line-height: 1.5;
-  color: color-mix(in srgb, var(--ink) 36%, transparent);
+  color: var(--muted);
   transition: color 0.4s var(--ease);
 }
 
@@ -2817,8 +3012,6 @@ body[data-away="true"] .medallion {
   max-height: 22px;
   margin-top: auto;
   overflow: hidden;
-  opacity: 0.6;
-  transition: opacity 0.4s var(--ease);
 }
 
 .wcard-chip {
@@ -2830,7 +3023,7 @@ body[data-away="true"] .medallion {
   font-weight: 500;
   letter-spacing: 0.06em;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  color: var(--muted);
 }
 
 .wcard[data-active] .wcard-kicker {
@@ -2847,7 +3040,7 @@ body[data-away="true"] .medallion {
 }
 
 .wcard[data-active] .wcard-body {
-  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  color: var(--ink-2);
 }
 
 .wcard[data-active] .wcard-chips {
@@ -2985,6 +3178,13 @@ body[data-away="true"] .medallion {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 96px var(--gutter) 88px;
+}
+
+/* Focus is parked here on open so the keyboard scrolls the article; the
+   dialog appearing is the indication, a ring round the whole viewport is not. */
+.cs-scroll:focus,
+.cs-scroll:focus-visible {
+  outline: none;
 }
 
 .cs-doc {
@@ -3434,12 +3634,14 @@ body[data-away="true"] .medallion {
    properties at equal specificity and therefore won on source order. Every
    one of its 17 declarations was dead: on a phone the stage stayed pinned at
    100dvh with its inner scrollers still clipping and masking, which is the
-   exact behaviour this block exists to switch off. */
-@media (max-width: 768px) {
+   exact behaviour this block exists to switch off.
+
+   Raised from 768px to 1100px with the html lock near the top of the file —
+   see the note there. The phone-only padding stays at 768px below. */
+@media (max-width: 1100px) {
   .stage {
     height: auto;
     min-height: 100dvh;
-    padding: 76px 18px 28px;
     grid-template-rows: auto;
   }
 
@@ -3463,4 +3665,82 @@ body[data-away="true"] .medallion {
     padding-bottom: 0;
   }
 
+}
+
+/* ====================================================================== */
+/* touch & phone fit-and-finish                                            */
+/* Last in the file on purpose: these override rules defined above, and    */
+/* this stylesheet has been bitten by source-order losses before.          */
+/* ====================================================================== */
+
+/* The text fields were 18px tall inside a 44px pill — a tap on the pill's
+   padding landed on nothing. Stretched, the whole pill height is the field. */
+.chat-input input,
+.cchat-input input {
+  align-self: stretch;
+  min-height: 32px;
+}
+
+@media (max-width: 768px) {
+  /* Under 16px, iOS Safari zooms the page on focus and leaves it zoomed. */
+  .chat-input input,
+  .cchat-input input {
+    font-size: 16px;
+  }
+
+  /* Three suggestion chips stacked one per row made the dock ~120px taller
+     than its content, enough to cover the figure to the neck on a 620px
+     screen. One scrolling row instead. */
+  .chat-suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 14px -16px 10px;
+    padding: 0 16px 2px;
+    scrollbar-width: none;
+  }
+
+  .chat-suggestions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chat-suggestions .chip {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .stage {
+    padding-bottom: 28px;
+  }
+}
+
+@media (max-width: 768px) {
+  .stage {
+    padding: 76px 18px 28px;
+  }
+
+  /* A dragged-out medallion pushed About to 403px wide in a 375px viewport.
+     body's overflow-x: hidden does not hold on iOS Safari, where the page
+     then pans sideways under a finger; clip on the stage does. */
+  .stage {
+    overflow-x: clip;
+  }
+
+  /* Contact kept its two-track grid down to phone width, which is 280px plus
+     a 340px message panel: at 375px the page ran 494px wide and the panel
+     sat off-screen. One column. */
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone the page scrolls and the figure stays fixed mid-screen, so
+     sooner or later it passes behind every card. Through 60% glass its black
+     chest sat directly under the links and the bio; near-opaque cards keep
+     the text on a light ground wherever the figure happens to be. */
+  .panel,
+  .panel--raised,
+  .about-card {
+    background: rgba(248, 250, 253, 0.95);
+  }
 }

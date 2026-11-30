@@ -14,14 +14,33 @@ import {
 
 type Msg = { from: "bot" | "you"; text: string };
 
-/** Simple keyword scan — the reply with the most keyword hits wins. */
+/**
+ * Keyword scan — the reply with the most hits wins, earlier replies on a tie.
+ *
+ * Matched against whole words, not raw substrings. As substrings, the
+ * greeting's "hi" fired inside "shipping", "which" and "him", so three of the
+ * site's own suggestion chips were answered with "Hey. I'm shash." Keys of
+ * three letters or fewer must be the whole word; longer ones match the start
+ * of a word, which keeps stems like "orchestr" and "retriev" working. A key
+ * with a space is a phrase, matched in the text, and counts double — it is
+ * the more specific signal ("open to work" over "work").
+ */
 function matchReply(input: string) {
   const q = input.toLowerCase();
+  const words = q.match(/[a-z0-9]+/g) ?? [];
+  const hit = (k: string) =>
+    k.includes(" ")
+      ? q.includes(k)
+        ? 2
+        : 0
+      : words.some((w) => (k.length <= 3 ? w === k : w.startsWith(k)))
+        ? 1
+        : 0;
   let best: (typeof replies)[number] | null = null;
   let bestScore = 0;
 
   for (const r of replies) {
-    const score = r.keys.reduce((n, k) => (q.includes(k) ? n + 1 : n), 0);
+    const score = r.keys.reduce((n, k) => n + hit(k), 0);
     if (score > bestScore) {
       best = r;
       bestScore = score;
@@ -65,6 +84,14 @@ export default function ChatWidget({
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  /* The reply waiting out its "thinking" beat. Asking again inside that
+     700ms used to start a second timer, and the second reply overwrote the
+     first — one of the two questions silently never got an answer. Now a new
+     question lands the queued reply in the log first. */
+  const queued = useRef<{ id: number; text: string } | null>(null);
+  useEffect(() => () => {
+    if (queued.current) clearTimeout(queued.current.id);
+  }, []);
 
   // The greeting types itself out on first paint; after that the typewriter
   // is driven by whatever reply is `pending`.
@@ -83,10 +110,14 @@ export default function ChatWidget({
     const q = question.trim();
     if (!q) return;
 
-    // Move whatever is currently streaming into the log first.
+    // Move whatever is currently streaming — or still queued — into the log first.
+    const early = queued.current;
+    if (early) clearTimeout(early.id);
+    queued.current = null;
     setLog((prev) => [
       ...prev,
       ...(pending ? [{ from: "bot" as const, text: pending }] : []),
+      ...(early ? [{ from: "bot" as const, text: early.text }] : []),
       { from: "you" as const, text: q },
     ]);
     setDraft("");
@@ -95,10 +126,12 @@ export default function ChatWidget({
 
     const { text, mood } = matchReply(q);
     // A beat of "thinking" before it answers, so the mood change is legible.
-    setTimeout(() => {
+    const id = window.setTimeout(() => {
+      queued.current = null;
       setPending(text);
       onMood(mood);
     }, 700);
+    queued.current = { id, text };
   }
 
   return (
@@ -109,6 +142,13 @@ export default function ChatWidget({
           {isStreaming ? "speaking" : "listening"}
         </span>
       </div>
+
+      {/* The visible log types itself out a character at a time, which a live
+          region would announce as a stream of fragments. This announces each
+          finished reply once instead. */}
+      <p className="sr-only" aria-live="polite">
+        {pending ?? ""}
+      </p>
 
       <div className="chat-log" ref={scroller}>
         {log.map((m, i) => (

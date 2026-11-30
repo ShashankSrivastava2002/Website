@@ -28,6 +28,11 @@ export default function HeartBurst({ gen, offset = 0 }: { gen: number; offset?: 
   const seq = useRef(0);
   const side = useRef(1);
   const first = useRef(true);
+  /* Removal timers live outside the effect's cleanup. Cleaning up on every
+     `gen` change cancelled the previous shot's removal, so a rapid burst left
+     every heart but the last one in the DOM for good. */
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (first.current) {
@@ -51,8 +56,9 @@ export default function HeartBurst({ gen, offset = 0 }: { gen: number; offset?: 
       d: 1500 + Math.random() * 350,
     };
     setShots((h) => [...h, shot]);
-    const t = setTimeout(() => setShots((h) => h.filter((x) => x.id !== id)), shot.d + 60);
-    return () => clearTimeout(t);
+    timers.current.push(
+      window.setTimeout(() => setShots((h) => h.filter((x) => x.id !== id)), shot.d + 60)
+    );
   }, [gen]);
 
   return (

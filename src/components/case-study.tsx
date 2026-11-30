@@ -83,14 +83,31 @@ export default function CaseStudyDialog({
   }, [open]);
 
   const isOpen = open !== null;
-  const item = shown !== null ? items[shown] : null;
+  /* `open` first, `shown` only while closing. `shown` is copied from `open`
+     in an effect, so it lags by a render — rendering off it alone meant the
+     panel did not exist yet when the focus effect below ran on first open,
+     and focus stayed on the card behind the modal. */
+  const at = open ?? shown;
+  const item = at !== null ? items[at] : null;
 
-  // Remember what had focus, move it into the dialog, and give it back on close.
+  /* Remember what had focus, move it into the dialog, and give it back on
+     close. Focus lands on the scroll region rather than the panel, so the
+     arrow, Page and Space keys scroll the article straight away. The rest of
+     the page is made inert meanwhile — aria-modal alone still lets a screen
+     reader's virtual cursor wander out into the content behind. */
   useEffect(() => {
     if (!isOpen) return;
     returnTo.current = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus({ preventScroll: true });
-    return () => returnTo.current?.focus({ preventScroll: true });
+    (scrollRef.current ?? panelRef.current)?.focus({ preventScroll: true });
+    const host = panelRef.current?.closest(".cs");
+    const behind = Array.from(document.body.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.inert
+    );
+    behind.forEach((el) => (el.inert = true));
+    return () => {
+      behind.forEach((el) => (el.inert = false));
+      returnTo.current?.focus({ preventScroll: true });
+    };
   }, [isOpen]);
 
   // Every item starts at its top, not wherever the previous one was scrolled.
@@ -111,19 +128,26 @@ export default function CaseStudyDialog({
         e.preventDefault();
         onStep((open - 1 + items.length) % items.length);
       } else if (e.key === "Tab" && panelRef.current) {
-        // Keep keyboard focus inside the dialog while it is open.
+        // Keep keyboard focus inside the dialog while it is open. Focus that
+        // is on the panel or scroll region itself (not in the tab order) or
+        // has somehow left the panel wraps too, rather than escaping.
         const f = panelRef.current.querySelectorAll<HTMLElement>(
           'button, a[href], [tabindex]:not([tabindex="-1"])'
         );
         if (!f.length) return;
         const first = f[0];
         const last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        const at = document.activeElement;
+        const outside = !at || !Array.from(f).includes(at as HTMLElement);
+        if (e.shiftKey && (at === first || (outside && at !== scrollRef.current))) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && (at === last || (outside && at !== scrollRef.current))) {
           e.preventDefault();
           first.focus();
+        } else if (e.shiftKey && at === scrollRef.current) {
+          e.preventDefault();
+          last.focus();
         }
       }
     };
@@ -131,10 +155,9 @@ export default function CaseStudyDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, open, items.length, onClose, onStep]);
 
-  if (!mounted || !item || shown === null) return null;
+  if (!mounted || !item || at === null) return null;
 
   const pad = (n: number) => String(n).padStart(2, "0");
-  const at = shown;
   const next = items[(at + 1) % items.length];
 
   return createPortal(
@@ -174,7 +197,7 @@ export default function CaseStudyDialog({
           </nav>
         </header>
 
-        <div className="cs-scroll" ref={scrollRef}>
+        <div className="cs-scroll" ref={scrollRef} tabIndex={-1}>
           <motion.article
             key={item.pill}
             className="cs-doc"

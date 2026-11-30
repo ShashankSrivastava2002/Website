@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { EffectComposer, ToneMapping, Noise } from "@react-three/postprocessing";
 import { ToneMappingMode, BlendFunction } from "postprocessing";
 import { suspend } from "suspend-react";
@@ -69,7 +69,7 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
  * numbers from each model's own extents removes the reconciliation instead of
  * doing it more carefully — there is nothing left to get 2% wrong.
  *
- * FLOOR_Y sits just above the ContactShadows plane at -1.46.
+ * FLOOR_Y sits just above the floor shadow plane at -1.45.
  */
 const FIGURE_HEIGHT = 2.5;
 const FLOOR_Y = -1.42;
@@ -184,6 +184,69 @@ function Morph({
  * squash cannot drift apart, and it runs on the rig's OWN group so it composes
  * with the cursor spring and the walk without fighting either.
  */
+/**
+ * The floor shadow: a soft elliptical pool that follows the figure's feet.
+ *
+ * This replaced drei's ContactShadows. That renders the scene top-down into a
+ * render target and blurs it, and on this transparent canvas the result went
+ * through the post-processing chain un-premultiplied: on its own it composited
+ * to nothing, and through the composer its low-alpha fringe came out lighter
+ * than the page — a jagged white smear trailing off the left boot. A static
+ * radial texture has no render target and no fringe to get wrong, and it costs
+ * one quad instead of a second scene render every frame.
+ *
+ * It tracks the x of whichever figure is showing, so it walks in with the robot
+ * and follows the dance travel, but sits outside the tumble group so it stays
+ * flat on the floor when the figure flips.
+ */
+function BlobShadow({
+  robot,
+  human,
+}: {
+  robot: React.RefObject<THREE.Group>;
+  human: React.RefObject<THREE.Group>;
+}) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const texture = useMemo(() => {
+    const size = 128;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    // alphaMap reads the green channel, so the falloff is drawn in grey.
+    g.addColorStop(0, "#fff");
+    g.addColorStop(0.5, "#b0b0b0");
+    g.addColorStop(0.8, "#404040");
+    g.addColorStop(1, "#000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    // Left in linear space: an alpha ramp decoded as sRGB flattens into a disc.
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  useFrame(() => {
+    const src = human.current?.visible ? human.current : robot.current;
+    // The Figure's own root is the first child; its x is the walk/dance travel.
+    const x = src?.children[0]?.position.x ?? 0;
+    if (mesh.current) mesh.current.position.x = x;
+  });
+
+  return (
+    <mesh ref={mesh} position={[0, -1.45, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+      <planeGeometry args={[1.8, 0.64]} />
+      <meshBasicMaterial
+        color="#0e1620"
+        alphaMap={texture}
+        transparent
+        opacity={0.5}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
 function Tumble({ gen, target }: { gen: number; target: React.RefObject<THREE.Group> }) {
   const t = useRef(1); // 1 = settled; a new gen starts a fresh arc at 0
   const last = useRef(gen);
@@ -343,17 +406,7 @@ function Scene({
         <Morph target={morph} robot={robotRef} human={humanRef} />
         <Tumble gen={tumbleGen} target={tumbleRef} />
 
-        {/* Tight and soft — a wide plane reads as a hard grey horizon band
-            rather than a shadow pooled under the feet. */}
-        <ContactShadows
-          position={[0, -1.46, 0]}
-          opacity={0.34}
-          scale={2.7}
-          blur={4.2}
-          far={1.1}
-          resolution={512}
-          color="#0e1620"
-        />
+        <BlobShadow robot={robotRef} human={humanRef} />
       </group>
 
       {/* No bloom pass.

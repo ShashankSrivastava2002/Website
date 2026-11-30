@@ -71,24 +71,22 @@ export default function MasterDetail({
         ArrowUp: -1,
         ArrowLeft: -1,
       };
+      /* Home/End move focus too, not just the selection — with a roving
+         tabindex, selecting a tab without focusing it left focus on a tab
+         that had just been taken out of the tab order. */
       const step = map[e.key];
-      if (step) {
-        e.preventDefault();
-        const next = (index + step + items.length) % items.length;
-        select(items[next].id);
-        railRef.current
-          ?.querySelectorAll<HTMLButtonElement>("[role='tab']")
-          [next]?.focus();
-        return;
-      }
-      if (e.key === "Home") {
-        e.preventDefault();
-        select(items[0].id);
-      }
-      if (e.key === "End") {
-        e.preventDefault();
-        select(items[items.length - 1].id);
-      }
+      const next =
+        step !== undefined
+          ? (index + step + items.length) % items.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? items.length - 1
+              : -1;
+      if (next < 0) return;
+      e.preventDefault();
+      select(items[next].id);
+      railRef.current?.querySelectorAll<HTMLButtonElement>("[role='tab']")[next]?.focus();
     },
     [index, items, select]
   );

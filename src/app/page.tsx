@@ -52,8 +52,27 @@ const SECTION_POSE: Record<Section, Pose> = {
   contact: "bow",
 };
 
+/**
+ * Below the About/Contact grid breakpoint every section is one column, so
+ * there is no left column to push the figure into — at About's -1.62 it stood
+ * ~350px left of centre, off a phone screen entirely, and TAP TO REVEAL
+ * flipped a figure nobody could see.
+ */
+function useSingleColumn() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1100px)");
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return narrow;
+}
+
 export default function Page() {
   const [booting, setBooting] = useState(true);
+  const singleColumn = useSingleColumn();
   const [bootExiting, setBootExiting] = useState(false);
   const [section, setSection] = useState<Section>("home");
   const [mood, setMood] = useState<Mood>("idle");
@@ -63,6 +82,7 @@ export default function Page() {
      else read, come back with the controls. */
   const [paused] = useState(false);
   const [returning, setReturning] = useState(false);
+  const figureX = singleColumn ? 0 : FIGURE_X[section];
 
   // Skip the boot sequence on repeat visits within a session.
   useEffect(() => {
@@ -140,6 +160,11 @@ export default function Page() {
       return;
     }
     setTumbleGen((g) => g + 1);
+    /* Below 769px the stage is an ordinary scrolling document, and the
+       section swap kept the old offset — scroll down Experience, tap About,
+       and you landed at the bottom of About. On desktop the window never
+       scrolls, so this is a no-op there. */
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [section]);
 
   /** Topbar chat icon: go home, then put the caret in the ask box. */
@@ -215,7 +240,7 @@ export default function Page() {
              and z=6.2 one world unit is 212px, so -1.62 centres it in the
              column; it also brings the figure under the heart emitter, which
              sits at 50% - 330px = 405px. */
-          offsetX={FIGURE_X[section]}
+          offsetX={figureX}
           tumbleGen={tumbleGen}
           danceGen={danceGen}
           walkIn
@@ -247,7 +272,7 @@ export default function Page() {
             aria-current={section === s ? "page" : undefined}
             onClick={() => setSection(s)}
           >
-            <span className="nav-index">{String(i + 1).padStart(2, "0")}</span>
+            <span className="nav-index" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
             <span className="nav-label">{sectionLabels[s]}</span>
             <span className="nav-label nav-label--short">{s.toUpperCase()}</span>
             {section === s && (
@@ -322,7 +347,7 @@ export default function Page() {
       {/* Love shots leave the FIGURE in a V, not the counter — see heart-burst.
           On About the robot is offset into the left column, so the emitter
           follows it. */}
-      <HeartBurst gen={danceGen} offset={Math.round(FIGURE_X[section] * 216)} />
+      <HeartBurst gen={danceGen} offset={Math.round(figureX * 216)} />
 
       {/* The chat follows the visitor instead of living only on Home — it is
           the persona, and having it disappear the moment you click Work made

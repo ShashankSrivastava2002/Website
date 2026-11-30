@@ -37,7 +37,10 @@ export default function Colophon() {
         <h2>Type</h2>
         <ul className="doc-list">
           <li>
-            <b>Space Grotesk</b> — interface and display
+            <b>Space Grotesk</b> — interface and headings
+          </li>
+          <li>
+            <b>Orbitron</b> — the name on the home screen
           </li>
           <li>
             <b>JetBrains Mono</b> — labels, data and anything numeric

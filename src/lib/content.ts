@@ -8,7 +8,9 @@ export const persona = {
      what the decode animation resolves to and what a screen reader
      announces; `role` is the tagline underneath it. */
   owner: "Shashank Srivastava",
-  role: "ENGINEER . BUILDER . SHIPPER ",
+  /* No-break space before each separator, so a narrow screen wraps after a
+     dot rather than starting a line with one (". SHIPPER"). */
+  role: "ENGINEER\u00a0. BUILDER\u00a0. SHIPPER",
   greeting: "i'm shashank's ai. ask me anything about his work.",
   greetingReturning: "welcome back. want to pick up where we left off?",
 };
@@ -57,7 +59,10 @@ export const bootLines = [
 export const nowPlaying = {
   title: "Kashmir",
   artist: "Led Zeppelin",
-  href: "https://music.apple.com/",
+  /* Was the bare music.apple.com home page, so the card looked like it
+     opened the track and dropped you on a storefront. A search for the
+     track is the closest honest link without a catalogue id. */
+  href: "https://music.apple.com/search?term=Kashmir%20Led%20Zeppelin",
 };
 
 
@@ -585,7 +590,7 @@ export const contactFlow = {
  */
 export const replies: { keys: string[]; text: string; mood: Mood }[] = [
   {
-    keys: ["built", "build", "work", "project", "made"],
+    keys: ["built", "build", "work", "project", "made", "papers", "implement"],
     text: "He builds AI systems that ship. MCP-orchestrated agent frameworks on LangGraph, a document intelligence pipeline that classifies 500K+ docs at 99%, RAG chatbots with hybrid retrieval, and vision models with YOLO and SAM. All of it deployed across AWS, Azure, and GCP.",
     mood: "speaking",
   },
@@ -610,17 +615,17 @@ export const replies: { keys: string[]; text: string; mood: Mood }[] = [
     mood: "thinking",
   },
   {
-    keys: ["who", "about", "yourself", "you"],
+    keys: ["who", "about", "yourself", "you", "work with", "he worked"],
     text: "I'm shash — the AI he built to keep his archive. He's an AI Developer at Delhivery, previously InteligenAI and Spector.AI, B.Tech ECE from HBTU Kanpur. Most of what I know, I learned from watching him work.",
     mood: "bashful",
   },
   {
-    keys: ["hire", "available", "open", "job", "freelance", "contact"],
+    keys: ["hire", "available", "open", "job", "freelance", "contact", "open to work", "reply", "send"],
     text: "He's open to interesting problems in applied AI. Easiest route is srivastavashashank46@gmail.com — he answers within a day. The contact page has everything else.",
     mood: "happy",
   },
   {
-    keys: ["where", "based", "location", "delhivery"],
+    keys: ["where", "based", "location", "delhivery", "shipping"],
     text: "India, on IST, currently at Delhivery — building and shipping software at scale for the country's largest integrated logistics platform.",
     mood: "speaking",
   },

@@ -9,10 +9,16 @@ import { nowPlaying } from "@/lib/content";
 
 export function NowPlaying() {
   return (
-    <a className="nowplaying" href={nowPlaying.href} target="_blank" rel="noreferrer">
+    <a
+      className="nowplaying"
+      href={nowPlaying.href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Last played: ${nowPlaying.title} by ${nowPlaying.artist}. Opens Apple Music in a new tab`}
+    >
       <span className="np-art" aria-hidden />
       <span className="np-text">
-        <span className="np-label">
+        <span className="np-label" aria-hidden>
           <i /> <i /> <i /> LAST JAMMED TO
         </span>
         <b>{nowPlaying.title}</b>

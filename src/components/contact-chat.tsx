@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Send } from "lucide-react";
+import { ArrowRight, Check, Copy, RotateCcw, Send } from "lucide-react";
 import { contactFlow, type Mood } from "@/lib/content";
 
 const EMAIL = "srivastavashashank46@gmail.com";
@@ -32,8 +32,16 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
   const [detail, setDetail] = useState("");
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  /* Every bot reply lands on a short timer. Leaving Contact mid-reply used to
+     leave those timers running against an unmounted component. */
+  const timers = useRef<number[]>([]);
+  const later = (fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, 480));
+  };
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -50,10 +58,38 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
     setIntent(id);
     say("you", label);
     onMood("happy");
-    setTimeout(() => {
+    later(() => {
       say("bot", contactFlow.ack[id]);
       setStep("name");
-    }, 480);
+    });
+  }
+
+  /** Back to the first question — a typo in a name or address was otherwise
+      only fixable by reloading the page. */
+  function restart() {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setLog([{ from: "bot", text: contactFlow.opener }]);
+    setStep("intent");
+    setIntent("");
+    setName("");
+    setEmail("");
+    setDetail("");
+    setDraft("");
+    setError("");
+    setCopied(false);
+    onMood("idle");
+  }
+
+  /** For visitors with no mail app registered, where the mailto link does nothing. */
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   }
 
   function submit(e: React.FormEvent) {
@@ -72,25 +108,25 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
 
     if (step === "name") {
       setName(v);
-      setTimeout(() => {
+      later(() => {
         say("bot", contactFlow.askEmail(v));
         setStep("email");
         onMood("listening");
-      }, 480);
+      });
     } else if (step === "email") {
       setEmail(v);
-      setTimeout(() => {
+      later(() => {
         say("bot", contactFlow.askDetail);
         setStep("detail");
         onMood("listening");
-      }, 480);
+      });
     } else if (step === "detail") {
       setDetail(v);
-      setTimeout(() => {
+      later(() => {
         say("bot", contactFlow.done);
         setStep("done");
         onMood("happy");
-      }, 480);
+      });
     }
   }
 
@@ -102,10 +138,12 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
 
   const placeholder =
     step === "name" ? "your name…" : step === "email" ? "you@company.com" : "a line or two…";
+  const fieldLabel =
+    step === "name" ? "Your name" : step === "email" ? "Your email address" : "What it's about";
 
   return (
     <div className="cchat">
-      <div className="cchat-log" ref={scroller} aria-live="polite">
+      <div className="cchat-log" ref={scroller} role="log" aria-live="polite">
         {log.map((l, i) => (
           <div key={i} className={`cchat-msg cchat-msg--${l.from}`}>
             {l.text}
@@ -118,6 +156,7 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
           {contactFlow.intents.map((o) => (
             <li key={o.id}>
               <button
+                type="button"
                 onClick={() => pickIntent(o.id, o.label)}
                 onMouseEnter={() => onMood("listening")}
                 onMouseLeave={() => onMood("idle")}
@@ -134,7 +173,9 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
       )}
 
       {(step === "name" || step === "email" || step === "detail") && (
-        <form className="cchat-input" onSubmit={submit}>
+        /* noValidate: the browser's own email bubble fired first and covered
+           the friendlier inline message below, in a different voice. */
+        <form className="cchat-input" onSubmit={submit} noValidate>
           <input
             ref={input}
             value={draft}
@@ -143,9 +184,11 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
               if (error) setError("");
             }}
             type={step === "email" ? "email" : "text"}
+            autoComplete={step === "name" ? "name" : step === "email" ? "email" : "off"}
             placeholder={placeholder}
-            aria-label={placeholder}
+            aria-label={fieldLabel}
             aria-invalid={!!error}
+            aria-describedby={error ? "cchat-error" : undefined}
           />
           <button type="submit" aria-label="Reply" disabled={!draft.trim()}>
             <ArrowRight size={15} />
@@ -154,16 +197,31 @@ export default function ContactChat({ onMood }: { onMood: (m: Mood) => void }) {
       )}
 
       {error && (
-        <p className="cchat-error" role="alert">
+        <p className="cchat-error" id="cchat-error" role="alert">
           {error}
         </p>
       )}
 
       {step === "done" && (
         <a className="cchat-send" href={mailto()}>
-          <Send size={14} />
+          <Send size={14} aria-hidden />
           Open the draft
         </a>
+      )}
+
+      {step !== "intent" && (
+        <div className="cchat-aux">
+          <button type="button" onClick={restart}>
+            <RotateCcw size={12} aria-hidden />
+            Start over
+          </button>
+          {step === "done" && (
+            <button type="button" onClick={copyAddress} aria-live="polite">
+              {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+              {copied ? "Address copied" : "No mail app? Copy the address"}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

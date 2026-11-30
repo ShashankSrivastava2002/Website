@@ -108,7 +108,7 @@ export default function LabSection() {
           ))}
         </nav>
 
-        <div className="md-detail scroll-col" tabIndex={0} aria-label="Projects">
+        <div className="md-detail scroll-col" tabIndex={0} role="region" aria-label="Projects">
           <div className="md-detail-inner">
             <div className="md-rail-head" aria-hidden>
               <span>PROJECTS</span>

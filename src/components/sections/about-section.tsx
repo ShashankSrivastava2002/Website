@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { about } from "@/lib/content";
 import { EASE, STAGE, bodyDelay } from "@/lib/motion";
@@ -136,9 +137,15 @@ export default function AboutSection({
           </div>
 
           {/* Outside the scroll region, so the card always has a bottom edge. */}
+          {/* /colophon and /privacy existed with nothing on the site linking to
+              them; the card's footer is where a reader looks for that. */}
           <footer className="about-foot">
             <span>APPLIED AI · PRODUCTION SCALE</span>
             <span>© {new Date().getFullYear()} SHASHANK SRIVASTAVA</span>
+            <nav className="about-foot-links" aria-label="Site information">
+              <Link href="/colophon">COLOPHON</Link>
+              <Link href="/privacy">PRIVACY</Link>
+            </nav>
           </footer>
         </motion.div>
       </div>

@@ -89,18 +89,12 @@ export default function AboutSection({
         <motion.div
           className="about-card"
           initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: STAGE.duration, ease: EASE, delay: bodyDelay(1) }}
         >
-          {/* The card's frame stays fixed to the stage; its contents scroll.
-              Masking the card itself would fade its own border and read as a
-              rendering fault rather than as "more below". */}
-          <div
-            className="about-card-body scroll-col"
-            tabIndex={0}
-            role="group"
-            aria-label="Profile, scrollable"
-          >
+          {/* Grows with its content — the page scrolls, not the card. */}
+          <div className="about-card-body">
             <h2 className="about-mark" data-human={human}>
               <GlitchText text={identity.name} trigger={gen} />
             </h2>
@@ -136,7 +130,6 @@ export default function AboutSection({
             </div>
           </div>
 
-          {/* Outside the scroll region, so the card always has a bottom edge. */}
           {/* /colophon and /privacy existed with nothing on the site linking to
               them; the card's footer is where a reader looks for that. */}
           <footer className="about-foot">

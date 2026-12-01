@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { lab } from "@/lib/content";
+import { useReadingLine } from "@/lib/use-reading-line";
 import WorkCard from "@/components/work-card";
 import CaseStudyDialog, {
   CsLead,
@@ -75,6 +76,9 @@ const studies = lab.projects.map(study);
 export default function LabSection() {
   const [open, setOpen] = useState<number | null>(null);
   const [active, setActive] = useState(0);
+  const column = useRef<HTMLDivElement>(null);
+  // The lit card — and its rail entry — follow the scroll; hover still moves it.
+  useReadingLine(column, "[data-card]", setActive);
 
   const count = String(lab.projects.length).padStart(2, "0");
 
@@ -108,16 +112,16 @@ export default function LabSection() {
           ))}
         </nav>
 
-        <div className="md-detail scroll-col" tabIndex={0} role="region" aria-label="Projects">
-          <div className="md-detail-inner">
+        <div className="md-detail" role="region" aria-label="Projects">
+          <div className="md-detail-inner" ref={column}>
             <div className="md-rail-head" aria-hidden>
               <span>PROJECTS</span>
               <b>{count}</b>
             </div>
             <div className="wgrid">
               {lab.projects.map((p, i) => (
+                <div key={p.id} data-card={i}>
                 <WorkCard
-                  key={p.id}
                   index={p.index}
                   kicker={p.status}
                   title={p.name}
@@ -128,6 +132,7 @@ export default function LabSection() {
                   onActivate={() => setActive(i)}
                   onOpen={() => setOpen(i)}
                 />
+                </div>
               ))}
             </div>
           </div>

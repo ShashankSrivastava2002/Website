@@ -296,7 +296,7 @@ export const work = {
 /**
  * Personal projects.
  *
- * Same master-detail model as Work — the brief asks the two to read as one
+ * Same rail-plus-card-column layout as Work — the brief asks the two to read as one
  * system. Ordered by strength, not date: a visitor gives this section less
  * time than Work.
  *
@@ -552,6 +552,21 @@ export const contact = {
     { key: "ML", text: "Document intelligence, RAG, and retrieval systems" },
     { key: "CV", text: "Detection, segmentation, and vision pipelines" },
   ],
+};
+
+/**
+ * The recruiter's minute. Everything someone skimming for sixty seconds is
+ * looking for — what he does and where, whether he is available, the proof,
+ * and the CV — on the first screen, under the name. Nothing new is claimed
+ * here: the role and company are Experience's, the numbers are About's.
+ */
+export const brief = {
+  role: "AI Developer",
+  company: work.companies[0].name,
+  status: "Open to opportunities",
+  location: "India · IST",
+  proof: about.stats,
+  cv: contact.links.find((l) => l.icon === "file")?.href ?? "/shashank-resume.pdf",
 };
 
 /**

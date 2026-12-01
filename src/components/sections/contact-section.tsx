@@ -42,16 +42,12 @@ export default function ContactSection({ onMood }: { onMood: (m: Mood) => void }
 
       <div className="contact-grid">
         {/* --------------------------- left --------------------------- */}
-        <div
-          className="contact-col scroll-col"
-          tabIndex={0}
-          role="group"
-          aria-label="Contact details, scrollable"
-        >
+        <div className="contact-col">
           <motion.div
             className="panel"
             initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: STAGE.duration, ease: EASE, delay: bodyDelay(0) }}
           >
             <div className="panel-head panel-head--flush">
@@ -85,7 +81,8 @@ export default function ContactSection({ onMood }: { onMood: (m: Mood) => void }
           <motion.div
             className="panel"
             initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: STAGE.duration, ease: EASE, delay: bodyDelay(2) }}
           >
             <div className="whois">
@@ -123,7 +120,8 @@ export default function ContactSection({ onMood }: { onMood: (m: Mood) => void }
         <motion.div
           className="panel panel--raised"
           initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: STAGE.duration, ease: EASE, delay: bodyDelay(1) }}
         >
           <div className="msg-head">

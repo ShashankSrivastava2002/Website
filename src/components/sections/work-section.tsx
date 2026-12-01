@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { work } from "@/lib/content";
 import { EASE, STAGE } from "@/lib/motion";
-import MasterDetail, { type MDItem } from "@/components/master-detail";
+import { useReadingLine } from "@/lib/use-reading-line";
 import WorkCard from "@/components/work-card";
 import CaseStudyDialog, {
   CsChips,
@@ -124,61 +124,123 @@ function study(c: Company, a: Area): CaseStudy {
   };
 }
 
+/** Every area of every company, in page order — the case-study pager walks
+    straight from one company's last project into the next company's first. */
+const timeline = work.companies.flatMap((c, ci) =>
+  c.areas.map((a) => ({ company: c, ci, area: a, study: study(c, a) }))
+);
+const studies = timeline.map((t) => t.study);
+
+const chipsFor = (c: Company, a: Area) =>
+  stackFor([("lead" in a ? a.lead : "") ?? "", ...a.points.map((p) => p.text)].join(" "), c.stack).slice(0, 3);
+
+/**
+ * Experience as one continuous timeline.
+ *
+ * It used to be master-detail: the rail picked a company and the column showed
+ * only that company's cards, so reading past Delhivery meant finding and
+ * clicking the rail. Now every company's cards run down the one column in
+ * order, each group under its own header, and scrolling carries the reader
+ * from the end of one company straight into the next. The rail stays beside
+ * them as a position indicator — it lights the company being read, and a
+ * click scrolls to that company.
+ *
+ * The active card follows the reading line too, so the column lights up card
+ * by card as it scrolls past. Hover and focus still move it directly.
+ */
 export default function WorkSection() {
-  const [companyId, setCompanyId] = useState(work.companies[0].id);
   const [open, setOpen] = useState<number | null>(null);
-  // The column always has exactly one active card; a new company starts at its first.
   const [active, setActive] = useState(0);
+  const [company, setCompany] = useState(0);
+  const column = useRef<HTMLDivElement>(null);
 
-  const pickCompany = (id: string) => {
-    setCompanyId(id);
-    setActive(0);
-  };
+  useReadingLine(column, "[data-card]", setActive);
+  useReadingLine(column, "[data-group]", setCompany);
 
-  const company = work.companies.find((c) => c.id === companyId) ?? work.companies[0];
-  const studies = useMemo(() => company.areas.map((a) => study(company, a)), [company]);
+  const jumpTo = useCallback((ci: number) => {
+    const el = column.current?.querySelector<HTMLElement>(`[data-group="${ci}"]`);
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  }, []);
 
-  const items: MDItem[] = work.companies.map((c) => ({
-    id: c.id,
-    label: c.name,
-    rail: (
-      <>
-        <span className="md-tab-period">{c.period}</span>
-        <span className="md-tab-name">{c.name}</span>
-        <span className="md-tab-role">{c.role}</span>
-      </>
-    ),
-    detail: (
-      <>
-        <div className="md-rail-head" aria-hidden>
-          <span>SELECTED WORK</span>
-          <b>{String(c.areas.length).padStart(2, "0")}</b>
-        </div>
-        <div className="wgrid">
-          {c.areas.map((a, i) => (
-            <WorkCard
-              key={a.index}
-              index={a.index}
-              kicker={c.name}
-              title={a.title}
-              body={summary(a)}
-              chips={stackFor([("lead" in a ? a.lead : "") ?? "", ...a.points.map((p) => p.text)].join(" "), c.stack).slice(0, 3)}
-              art={a.diagram}
-              active={i === active}
-              onActivate={() => setActive(i)}
-              onOpen={() => setOpen(i)}
-            />
-          ))}
-        </div>
-      </>
-    ),
-  }));
+  const total = String(timeline.length).padStart(2, "0");
 
   return (
     /* page--split: rail left, the figure standing in the open middle, one
        column of cards right — the reference's three zones. */
     <div className="page page--flush page--split">
-      <MasterDetail items={items} label="Companies" railHead="CAREER" onChange={pickCompany} />
+      <div className="md">
+        <nav className="md-rail" aria-label="Companies">
+          <div className="md-rail-head" aria-hidden>
+            <span>CAREER</span>
+            <b>{String(work.companies.length).padStart(2, "0")}</b>
+          </div>
+          {work.companies.map((c, ci) => (
+            <button
+              key={c.id}
+              type="button"
+              className="md-tab"
+              data-active={ci === company}
+              aria-current={ci === company ? "true" : undefined}
+              onClick={() => jumpTo(ci)}
+            >
+              <span className="md-tab-period">{c.period}</span>
+              <span className="md-tab-name">{c.name}</span>
+              <span className="md-tab-role">{c.role}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="md-detail">
+          <div className="md-detail-inner" ref={column}>
+            <div className="md-rail-head" aria-hidden>
+              <span>SELECTED WORK</span>
+              <b>{total}</b>
+            </div>
+
+            {work.companies.map((c, ci) => (
+              <section
+                key={c.id}
+                className="wgroup"
+                data-group={ci}
+                aria-labelledby={`wgroup-${c.id}`}
+              >
+                <header className="wgroup-head">
+                  <span className="wgroup-period">{c.period}</span>
+                  <h3 className="wgroup-name" id={`wgroup-${c.id}`}>
+                    {c.name}
+                  </h3>
+                  <span className="wgroup-role">
+                    {c.role} · {String(c.areas.length).padStart(2, "0")} projects
+                  </span>
+                </header>
+
+                <div className="wgrid">
+                  {timeline.map((t, gi) =>
+                    t.ci !== ci ? null : (
+                      <div key={`${c.id}-${t.area.index}`} data-card={gi}>
+                        <WorkCard
+                          index={t.area.index}
+                          kicker={c.name}
+                          title={t.area.title}
+                          body={summary(t.area)}
+                          chips={chipsFor(c, t.area)}
+                          art={t.area.diagram}
+                          active={gi === active}
+                          onActivate={() => setActive(gi)}
+                          onOpen={() => setOpen(gi)}
+                        />
+                      </div>
+                    )
+                  )}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <CaseStudyDialog
         items={studies}
         open={open}
@@ -203,7 +265,8 @@ export function SectionIntro({
     <motion.header
       className="page-intro"
       initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.5 }}
       transition={{ duration: STAGE.duration, ease: EASE, delay: STAGE.intro }}
     >
       <span className="page-index">

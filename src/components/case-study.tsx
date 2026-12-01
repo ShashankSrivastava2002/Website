@@ -104,7 +104,13 @@ export default function CaseStudyDialog({
       (el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.inert
     );
     behind.forEach((el) => (el.inert = true));
+    /* The page is one long scroll now; without this the wheel scrolled it
+       underneath the open study. */
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
     return () => {
+      root.style.overflow = prevOverflow;
       behind.forEach((el) => (el.inert = false));
       returnTo.current?.focus({ preventScroll: true });
     };

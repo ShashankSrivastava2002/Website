@@ -156,27 +156,16 @@ body {
   overflow-x: hidden;
 }
 
-/* The page is a fixed stage, not a scrolling document.
-   Every overlay here (nav, now-playing, utility cluster) is position:fixed
-   while the content used to scroll underneath it, so anything tall enough slid
-   straight through them — that single mismatch was the cause of the
-   now-playing/card and chat-dock/career collisions. Density is absorbed by
-   .scroll-col instead. Released on narrow screens,
-   where a column of stacked cards genuinely is a scrolling document. */
-/* 1101px, not 769px: between the two every section has already collapsed to
-   one column, and holding that inside a fixed 100dvh stage squeezed
-   Experience's accordion into a ~230px scroll box — one and a half cards on
-   an iPad in landscape. Below 1101px the page scrolls as a document. */
-@media (min-width: 1101px) {
-  /* Scoped to the single-screen app shell. /colophon, /privacy and the 404 are
-     ordinary long documents on the same stylesheet — locking html globally
-     trapped them with their content below the fold and no way to reach it.
-     A browser without :has() just scrolls, which is the safe way to fail. */
-  html:has(.stage),
-  html:has(.stage) body {
-    overflow: hidden;
-  }
-}
+/* One scrolling page. It used to be a fixed 100dvh stage with a scroll box
+   inside each section, switched by the nav; a visitor skimming for a minute
+   had to discover the nav before they could see anything past the hero. Now
+   the sections stack and the window scrolls.
+
+   No scroll-snap, not even `proximity`. Tried: Chrome re-snaps whenever
+   layout shifts under it, and with sections taller than the viewport that
+   pulled the page off a nav target a second after it landed — Contact to
+   2996px from 3507px, Home drifting back down toward Experience — with no
+   script involved. A plain scroll never moves on its own. */
 
 /* The ambient field. A static vignette makes a flat colour read as flat; this
    drifts on a slow cycle so the background is never quite the same twice,
@@ -465,72 +454,31 @@ body::before {
 .stage {
   position: relative;
   z-index: var(--z-stage);
-  /* A definite height, so the overflow chain below it has something to
-     resolve against. min-height would let the content push the page taller
-     again, which is the behaviour this replaces. */
-  height: 100dvh;
-  /* Asymmetric on purpose — the right side is the nav's column.
-     The top was 104px to clear a fixed topbar and the bottom 90px to clear a
-     fixed stack strip. Both are gone, so the stage takes the space back: what
-     is left at the top is breathing room, and at the bottom just enough to
-     stay off the utility cluster, which sits 50px up from the floor. */
+}
+
+/* One section of the page: at least a screen tall, so each lands as a scene
+   with the figure placed for it, and as tall as its content beyond that.
+   The padding is the old stage's — the right side is the nav's column. */
+.sect {
+  min-height: 100dvh;
   padding: 24px calc(var(--gutter) + var(--nav-col)) 62px var(--gutter);
-  /* single cell — outgoing and incoming sections stack here during a crossfade */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
 }
 
 .stage-inner {
-  grid-area: 1 / 1;
+  flex: 1;
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  /* min-height:0 at every step or the flex children refuse to shrink below
-     their content and the scroll never engages. */
-  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-/* Every section fills the stage; the dense column inside it does the
-   scrolling. `.page` had no rule at all before this. */
 .page {
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* A column that absorbs its own overflow instead of pushing the page taller.
-   No mask. Both edges used to fade to transparent so a clipped line read as
-   "more below" rather than as a hard cut — but the price was permanently
-   half-legible text at the top and bottom of every column, on every section.
-   Text wins: the column clips like any other scroll container, and the last
-   line is either fully there or fully gone. */
-.scroll-col {
-  overflow-y: auto;
-  min-height: 0;
-  padding-right: 14px;
-  margin-right: -14px;
-  padding-top: 2px;
-  padding-bottom: 40px;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-/* These carry tabIndex so they can be scrolled from the keyboard, which means
-   they can also be focused — so they need to say so. Inset, because an outline
-   on the outside would be clipped by the parent's own overflow. */
-.scroll-col:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--accent-soft), inset 0 0 0 1px var(--accent);
-  border-radius: var(--radius-control);
-}
-
-.scroll-col::-webkit-scrollbar {
-  display: none;
 }
 
 /* ---------------------------- home ---------------------------- */
@@ -693,8 +641,13 @@ body::before {
    and the flip hint, on Contact the FIND ME panel. There is no free corner to
    move it to at this width, and the reference reaches the same conclusion:
    the assistant is the Home hero, not a persistent overlay. */
+.chat-dock {
+  transition: opacity 0.35s var(--ease), visibility 0.35s;
+}
+
 .chat-dock:not([data-section="home"]) {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* The right gutter closes up below this, so the nav gives up the column and
@@ -758,7 +711,7 @@ body::before {
   /* The nav is a pill at the top again, so it no longer owns a column — it
      owns a row instead, and the stage clears exactly that: 18px offset plus
      the pill's own ~40px, plus air. */
-  .stage {
+  .sect {
     padding-top: 76px;
     padding-right: var(--gutter);
   }
@@ -796,11 +749,6 @@ body::before {
   }
 }
 
-@media (max-width: 1180px) {
-  .chat-dock:not([data-section="home"]) {
-    display: none;
-  }
-}
 
 /* Below ~1100px the figure, centred, reaches into the dock's 430px column, and
    the greeting and replies ran straight across its black chest — measured
@@ -3639,12 +3587,6 @@ body[data-away="true"] .medallion {
    Raised from 768px to 1100px with the html lock near the top of the file —
    see the note there. The phone-only padding stays at 768px below. */
 @media (max-width: 1100px) {
-  .stage {
-    height: auto;
-    min-height: 100dvh;
-    grid-template-rows: auto;
-  }
-
   .stage-inner,
   .page,
   .home {
@@ -3656,13 +3598,6 @@ body[data-away="true"] .medallion {
   .contact-grid {
     flex: none;
     min-height: 0;
-  }
-
-  .scroll-col {
-    overflow: visible;
-    padding-right: 0;
-    margin-right: 0;
-    padding-bottom: 0;
   }
 
 }
@@ -3710,13 +3645,13 @@ body[data-away="true"] .medallion {
 }
 
 @media (max-width: 1100px) {
-  .stage {
+  .sect {
     padding-bottom: 28px;
   }
 }
 
 @media (max-width: 768px) {
-  .stage {
+  .sect {
     padding: 76px 18px 28px;
   }
 
@@ -3742,5 +3677,283 @@ body[data-away="true"] .medallion {
   .panel--raised,
   .about-card {
     background: rgba(248, 250, 253, 0.95);
+  }
+}
+
+/* ====================================================================== */
+/* single scroll                                                           */
+/* ====================================================================== */
+
+/* Experience and Lab grow to their full card list now that the page scrolls
+   instead of the column, so the rail rides along beside it — the company list
+   stays in reach all the way down the cards. */
+@media (min-width: 1101px) {
+  .md-rail {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100dvh - 48px);
+  }
+}
+
+/* ---------------------------- the brief ---------------------------- */
+
+/* The recruiter's minute, under the name: role and availability, the three
+   numbers, the CV. Shares the hero's axis (the same nav-column correction),
+   and arrives with the tagline once the boot screen is gone. */
+.brief {
+  padding-left: var(--nav-col);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.5s var(--ease) 0.35s, transform 0.5s var(--ease) 0.35s;
+}
+
+.brief[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.brief-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.brief-at {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.brief-sep {
+  color: var(--muted);
+}
+
+.brief-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+}
+
+.brief-open i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.brief-proof {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.brief-proof li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.brief-proof b {
+  font-family: var(--sans);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.brief-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--ease),
+    background-color 0.22s var(--ease),
+    border-color 0.22s var(--ease);
+}
+
+.btn:hover {
+  background: #fff;
+  border-color: var(--ink-2);
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn--primary:hover {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+
+@media (max-width: 1180px) {
+  .brief {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief {
+    transition: none;
+  }
+}
+
+/* Phones: the figure stands mid-screen, right where the brief ends, and the
+   three numbers wrapped one per line straight across its chest. The brief
+   gets the chat's glass sheet so it reads over the figure, and the numbers
+   sit in one row of three, value over label. */
+@media (max-width: 768px) {
+  .brief {
+    align-self: center;
+    width: min(100%, 420px);
+    margin-top: 16px;
+    padding: 14px 14px 16px;
+    gap: 12px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .brief-line {
+    font-size: var(--text-body);
+  }
+
+  /* Role and company take the first line on their own; the separator after
+     them was left hanging at the end of it. */
+  .brief-line > :first-child {
+    flex-basis: 100%;
+  }
+
+  .brief-line > .brief-sep:nth-child(2) {
+    display: none;
+  }
+
+  .brief-proof {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    font-size: var(--text-micro);
+    letter-spacing: 0.04em;
+  }
+
+  .brief-proof li {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1.3;
+  }
+
+  .brief-cta {
+    margin-top: 0;
+  }
+
+  .brief-cta .btn {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+}
+
+/* ------------------------ experience timeline ------------------------ */
+
+/* One group per company, in order, down the single card column. The header
+   repeats what the rail says so a reader who never looks at the rail still
+   sees the handover from one company to the next. */
+.wgroup {
+  display: grid;
+  gap: 14px;
+  /* where a rail click lands: clear of the section's own top padding */
+  scroll-margin-top: 24px;
+}
+
+.wgroup + .wgroup {
+  margin-top: 30px;
+}
+
+.wgroup-head {
+  display: grid;
+  gap: 3px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wgroup-period {
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: var(--track-wide);
+  color: var(--accent);
+}
+
+.wgroup-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: var(--track-display);
+  color: var(--ink);
+}
+
+.wgroup-role {
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Below this the nav is a pill across the top; land under it, not behind it. */
+@media (max-width: 1180px) {
+  .wgroup {
+    scroll-margin-top: 84px;
   }
 }

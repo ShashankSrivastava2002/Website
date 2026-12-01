@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import { MessageCircle, FileText, Github } from "lucide-react";
 
 import BootPreloader from "@/components/boot-preloader";
@@ -15,7 +15,6 @@ import AboutSection from "@/components/sections/about-section";
 import ContactSection from "@/components/sections/contact-section";
 import { NowPlaying } from "@/components/floating-ui";
 import { sections, sectionLabels, contact, type Section, type Mood } from "@/lib/content";
-import { sectionFade } from "@/lib/motion";
 import type { Pose } from "@/components/robot/poses";
 
 // WebGL only ever runs in the browser.
@@ -160,21 +159,105 @@ export default function Page() {
       return;
     }
     setTumbleGen((g) => g + 1);
-    /* Below 769px the stage is an ordinary scrolling document, and the
-       section swap kept the old offset — scroll down Experience, tap About,
-       and you landed at the bottom of About. On desktop the window never
-       scrolls, so this is a no-op there. */
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [section]);
 
-  /** Topbar chat icon: go home, then put the caret in the ask box. */
-  const jumpToChat = useCallback(() => {
-    setSection("home");
-    // one tick so the home section has mounted before we reach for its input
-    setTimeout(() => {
-      document.querySelector<HTMLInputElement>(".chat-input input")?.focus();
-    }, 60);
+  /* ---------------------------------------------------------------------
+     One scrolling page. Every section is mounted, stacked in order, and the
+     one under the reading line (40% down the viewport) is "current": it
+     drives the figure's pose and position, the accent, the mood and the nav.
+
+     Deliberately not scroll-jacked. The page never moves on its own; a
+     visitor skimming for a minute keeps the scroll bar, the trackpad's
+     momentum and the ability to stop mid-card. No scroll-snap either — see
+     the note at the top of globals.css.
+
+     While a nav click is smooth-scrolling, the sections it passes over are
+     ignored — otherwise a jump from Home to Contact walked the figure through
+     three poses and three tumbles on the way. Any input of the visitor's own
+     hands control straight back. */
+  const navTarget = useRef<Section | null>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    let release = 0;
+    const measure = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.4;
+      let current: Section = sections[0];
+      for (const s of sections) {
+        const el = document.getElementById(s);
+        if (el && el.getBoundingClientRect().top <= line) current = s;
+      }
+      // A short last section can never reach the line; the floor counts.
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+        current = sections[sections.length - 1];
+      }
+      if (navTarget.current) {
+        if (current !== navTarget.current) return;
+        navTarget.current = null;
+      }
+      setSection(current);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    const takeBack = () => {
+      navTarget.current = null;
+    };
+    // Backstop: a smooth scroll the browser cut short must not freeze the spy.
+    const onNav = () => {
+      clearTimeout(release);
+      release = window.setTimeout(() => {
+        navTarget.current = null;
+        onScroll();
+      }, 1400);
+    };
+
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("wheel", takeBack, { passive: true });
+    window.addEventListener("touchstart", takeBack, { passive: true });
+    window.addEventListener("shash:nav", onNav);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(release);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("wheel", takeBack);
+      window.removeEventListener("touchstart", takeBack);
+      window.removeEventListener("shash:nav", onNav);
+    };
   }, []);
+
+  /** Nav, hero and deep links all come through here. */
+  const goTo = useCallback((s: Section, smooth = true) => {
+    const el = document.getElementById(s);
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    navTarget.current = s;
+    setSection(s);
+    window.dispatchEvent(new Event("shash:nav"));
+    el.scrollIntoView({ behavior: smooth && !still ? "smooth" : "auto", block: "start" });
+    history.replaceState(null, "", s === "home" ? window.location.pathname : `#${s}`);
+  }, []);
+
+  /* A shared link to /#lab should land on Lab — once the boot screen is out
+     of the way, so the visitor sees the scroll rather than arriving mid-page
+     behind it. */
+  useEffect(() => {
+    if (booting) return;
+    const h = window.location.hash.slice(1) as Section;
+    if ((sections as readonly string[]).includes(h)) goTo(h, false);
+  }, [booting, goTo]);
+
+  /** Nav chat icon: back to the top, then put the caret in the ask box. The
+      dock is fixed, so focusing it never fights the scroll. */
+  const jumpToChat = useCallback(() => {
+    goTo("home");
+    document.querySelector<HTMLInputElement>(".chat-input input")?.focus({ preventScroll: true });
+  }, [goTo]);
 
   // The About page flips between the robot and the human figure. The state
   // lives here because both the 3D stage and the copy need to stay in sync.
@@ -270,7 +353,7 @@ export default function Page() {
             className="nav-item"
             data-active={section === s}
             aria-current={section === s ? "page" : undefined}
-            onClick={() => setSection(s)}
+            onClick={() => goTo(s)}
           >
             <span className="nav-index" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
             <span className="nav-label">{sectionLabels[s]}</span>
@@ -325,22 +408,22 @@ export default function Page() {
 
       {/* ------------------------------ pages ------------------------------ */}
       <main className="stage" id="main">
-        {/* Overlapping crossfade: the outgoing and incoming sections share a
-            grid cell. `mode="wait"` would stall forever in a hidden tab, since
-            the exit animation never gets a frame. */}
-        <AnimatePresence>
-          <motion.div key={section} {...sectionFade} className="stage-inner">
-            {/* The decode holds until the preloader is out of the way, or it
-                 plays behind it and is over before anyone sees it. */}
-            {section === "home" && <HomeSection start={!booting} />}
-            {section === "work" && <WorkSection />}
-            {section === "lab" && <LabSection />}
-            {section === "about" && (
-              <AboutSection human={human} gen={morphGen} onFlip={flip} />
-            )}
-            {section === "contact" && <ContactSection onMood={handleMood} />}
-          </motion.div>
-        </AnimatePresence>
+        {/* Every section, in order, each at least a screen tall. Each one
+            animates in the first time it scrolls into view (whileInView in
+            the section components), not on mount. */}
+        {sections.map((s) => (
+          <section key={s} id={s} className="sect" data-sect={s} aria-label={sectionLabels[s]}>
+            <div className="stage-inner">
+              {/* The decode holds until the preloader is out of the way, or it
+                  plays behind it and is over before anyone sees it. */}
+              {s === "home" && <HomeSection start={!booting} onExplore={() => goTo("work")} />}
+              {s === "work" && <WorkSection />}
+              {s === "lab" && <LabSection />}
+              {s === "about" && <AboutSection human={human} gen={morphGen} onFlip={flip} />}
+              {s === "contact" && <ContactSection onMood={handleMood} />}
+            </div>
+          </section>
+        ))}
       </main>
 
       {/* --------------------------- floating UI --------------------------- */}

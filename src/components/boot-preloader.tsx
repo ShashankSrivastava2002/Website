@@ -10,15 +10,30 @@ export default function BootPreloader({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const start = performance.now();
-    const DURATION = 2600;
+    /* Was 2600ms — about 4% of a recruiter's minute spent on a progress bar,
+       every first visit. 1s still reads as a boot sequence. */
+    const DURATION = 1000;
     let raf = 0;
 
     const finish = () => {
       if (done.current) return;
       done.current = true;
       setPct(100);
-      setTimeout(onDone, 420);
+      setTimeout(onDone, 200);
     };
+
+    // Any intent to get on with it ends the sequence now.
+    const skip = () => {
+      cancelAnimationFrame(raf);
+      finish();
+    };
+    const skipKeys = (e: KeyboardEvent) => {
+      if (!e.metaKey && !e.ctrlKey && !e.altKey) skip();
+    };
+    window.addEventListener("pointerdown", skip);
+    window.addEventListener("wheel", skip, { passive: true });
+    window.addEventListener("touchstart", skip, { passive: true });
+    window.addEventListener("keydown", skipKeys);
 
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / DURATION);
@@ -38,6 +53,10 @@ export default function BootPreloader({ onDone }: { onDone: () => void }) {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(backstop);
+      window.removeEventListener("pointerdown", skip);
+      window.removeEventListener("wheel", skip);
+      window.removeEventListener("touchstart", skip);
+      window.removeEventListener("keydown", skipKeys);
     };
   }, [onDone]);
 

@@ -12,9 +12,6 @@
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Slower and flatter on the way out, so the exit reads as a recede. */
-export const EASE_OUT = [0.4, 0, 0.6, 1] as const;
-
 export const STAGE = {
   /** The intro line goes first, and is briefly alone on the stage. */
   intro: 0.05,
@@ -28,22 +25,3 @@ export const STAGE = {
 
 /** Delay for the i-th body element (0-indexed). */
 export const bodyDelay = (i: number) => STAGE.body + STAGE.step * i;
-
-/**
- * Applied to the section wrapper. Incoming is deliberately quick and blur-free
- * — the wrapper just uncovers the stage, and the children below do the actual
- * staging. Outgoing carries the blur and the desaturation.
- */
-export const sectionFade = {
-  initial: { opacity: 0, filter: "blur(5px) saturate(0.7)" },
-  animate: {
-    opacity: 1,
-    filter: "blur(0px) saturate(1)",
-    transition: { duration: 0.45, ease: EASE },
-  },
-  exit: {
-    opacity: 0,
-    filter: "blur(10px) saturate(0.3)",
-    transition: { duration: 0.75, ease: EASE_OUT },
-  },
-};

@@ -32,14 +32,29 @@ const FIGURE_X: Record<Section, number> = {
   /* Centred. It sat right of centre to clear the hero copy that used to
      occupy the left half; with that gone there is nothing to clear. */
   home: 0,
-  /* Experience and Lab share the reference's three zones — rail, open middle,
-     card column — so the figure stands in that middle, and at the same spot
-     in both, so it does not slide when moving between them. Measured, not
-     guessed: see the placement check in the redesign notes. */
-  work: -0.84,
-  lab: -0.84,
+  /* Not shown on Experience or Projects (see FIGURE_ON). */
+  work: 0,
+  lab: 0,
+  /* Measured from the About figure column — see useGutterX. A fixed -1.62
+     centred it at 1470px but put it half behind the card at 1200px. */
   about: -1.62,
+  /* Measured instead — see useGutterX. */
   contact: 0,
+};
+
+/**
+ * Where the figure appears at all. Experience and Projects are reading
+ * surfaces — a rail and a column of text — and a figure standing behind text
+ * is a legibility problem, not depth. Below the single-column breakpoint it is
+ * Home only: About and Contact stack into one column there, and the figure
+ * would stand behind their panels.
+ */
+const FIGURE_ON: Record<Section, boolean> = {
+  home: true,
+  work: false,
+  lab: false,
+  about: true,
+  contact: true,
 };
 
 /** Which pose the robot holds on each section. Home runs its own cycle. */
@@ -53,9 +68,8 @@ const SECTION_POSE: Record<Section, Pose> = {
 
 /**
  * Below the About/Contact grid breakpoint every section is one column, so
- * there is no left column to push the figure into — at About's -1.62 it stood
- * ~350px left of centre, off a phone screen entirely, and TAP TO REVEAL
- * flipped a figure nobody could see.
+ * there is no left column to push the figure into, and the figure is shown on
+ * Home only.
  */
 function useSingleColumn() {
   const [narrow, setNarrow] = useState(false);
@@ -67,6 +81,29 @@ function useSingleColumn() {
     return () => mq.removeEventListener("change", sync);
   }, []);
   return narrow;
+}
+
+/**
+ * Contact's figure stands in the gutter between its two columns. That gutter
+ * is not centred and its offset changes with the width (−38px at 1120, −136px
+ * at 1366), so at any fixed x the figure's arm tucked under a panel somewhere.
+ * Converted to world units off the camera (fov 34, z 6.2): the vertical fov
+ * fixes how many pixels one unit is, from the viewport height.
+ */
+function useGutterX(selector: string) {
+  const [x, setX] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      const g = document.querySelector(selector)?.getBoundingClientRect();
+      if (!g) return;
+      const pxPerUnit = window.innerHeight / (2 * 6.2 * Math.tan((17 * Math.PI) / 180));
+      setX(((g.left + g.right) / 2 - window.innerWidth / 2) / pxPerUnit);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [selector]);
+  return x;
 }
 
 export default function Page() {
@@ -81,7 +118,16 @@ export default function Page() {
      else read, come back with the controls. */
   const [paused] = useState(false);
   const [returning, setReturning] = useState(false);
-  const figureX = singleColumn ? 0 : FIGURE_X[section];
+  const contactX = useGutterX("#contact .contact-gutter");
+  const aboutX = useGutterX("#about .about-figure");
+  const figureX = singleColumn
+    ? 0
+    : section === "contact"
+      ? contactX
+      : section === "about"
+        ? aboutX
+        : FIGURE_X[section];
+  const figureOn = FIGURE_ON[section] && (!singleColumn || section === "home");
 
   // Skip the boot sequence on repeat visits within a session.
   useEffect(() => {
@@ -301,15 +347,15 @@ export default function Page() {
       )}
 
       {/* -------------------- the robot, behind everything -------------------- */}
-      {/* Experience and Lab are dense reading surfaces now — a master-detail
-          rail plus long-form body copy, with no empty column left for the
-          figure to stand in. Behind text it was a legibility problem, not
-          depth, so it steps off for those two and keeps Home, About and
-          Contact where it has room. */}
+      {/* Shown on Home, About and Contact (Home only on narrow screens) —
+          see FIGURE_ON. Hidden is an opacity fade, never an unmount, so the
+          figure does not reload or re-walk in; while it is hidden the render
+          loop stops. */}
       <div
         className="robot-layer"
         data-boot={booting}
         data-front={section === "about"}
+        data-on={figureOn}
         aria-hidden
       >
         <RobotStage
@@ -317,12 +363,9 @@ export default function Page() {
           cycleHome={!booting && section === "home"}
           paused={paused}
           morph={section === "about" && human ? 1 : 0}
-          /* -2.15 landed the figure at x=280px in a 1470px viewport, 112px
-             left of the About figure column's own centre (392px) — its shoe
-             sat on the TAP TO REVEAL pill and the 99% ACC badge. At 34° fov
-             and z=6.2 one world unit is 212px, so -1.62 centres it in the
-             column; it also brings the figure under the heart emitter, which
-             sits at 50% - 330px = 405px. */
+          running={figureOn}
+          /* At 34° fov and z=6.2 one world unit is 212px, so About's -1.62
+             centres the figure in its column, under the heart emitter. */
           offsetX={figureX}
           tumbleGen={tumbleGen}
           danceGen={danceGen}

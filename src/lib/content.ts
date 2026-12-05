@@ -69,8 +69,12 @@ export const nowPlaying = {
 /**
  * Experience, company-wise.
  *
- * The rail is companies; the detail column is capability areas. Copy lives
- * here and the components stay presentational, per this file's convention.
+ * The rail is companies; under each company the page shows one bullet per
+ * area, written from `bullet` — a single plain-English sentence a recruiter
+ * can read without opening anything. Each bullet opens that area's detail
+ * page, which carries the engineering depth in `lead` and `points`. An area
+ * with no `bullet` has no line of its own but is still a detail page, reached
+ * with Next from the one before it.
  *
  * `**bold**` inside point text is rendered as emphasis — the briefs place it
  * deliberately on the load-bearing clause, so it is preserved rather than
@@ -92,6 +96,8 @@ export const work = {
         {
           index: "01",
           title: "Deterministic Workflow Engine",
+          bullet:
+            "Built the engine that runs multi-step AI automations, recording every run step by step so a faulty release can be rolled back without redeploying.",
           lead: "The flagship.",
           diagram: "workflow",
           diagramAlt:
@@ -108,6 +114,8 @@ export const work = {
         {
           index: "02",
           title: "Multi-Provider LLM Gateway & Routing",
+          bullet:
+            "Got every Claude-powered AI agent on the platform working again and moved four services onto one shared AI gateway, with automatic fallback if it fails.",
           diagram: "gateway",
           diagramAlt:
             "Consuming services on the left, the gateway holding virtual keys in the middle, and a provider fan-out on the right with two labelled routes, plus a dashed bypass path for the timeout-scoped fallback.",
@@ -122,6 +130,8 @@ export const work = {
         {
           index: "03",
           title: "LLM Cost Governance",
+          bullet:
+            "Put spending limits on every AI agent, with alerts and automatic hard stops, and led a three-service production rollout capping AI reasoning costs platform-wide.",
           diagram: "cost",
           diagramAlt:
             "Usage flowing through a pricing table into two budget gates, per-trace and per-period, with two exits — a warning and a hard stop — and a child trace rolling its cost up into the parent.",
@@ -137,6 +147,8 @@ export const work = {
         {
           index: "04",
           title: "Observability, Tracing & Outcome Evaluation",
+          bullet:
+            "Made every AI agent run traceable end to end, and built a daily report scoring each production booking-agent run as passed, failed or partial.",
           diagram: "observability",
           diagramAlt:
             "A trace tree with a nested child-agent trace inside the parent, beside a classification funnel sorting every production run into six outcomes with failure tags hanging off the failed bucket.",
@@ -151,6 +163,8 @@ export const work = {
         {
           index: "05",
           title: "Agent Platform Architecture & MCP Integration",
+          bullet:
+            "Cut the steps an AI assistant takes to answer a question from eight to three by loading only the tools each question actually needs.",
           diagram: "mcp",
           diagramAlt:
             "The before and after of tool binding — the entire tool catalog bound versus a routed subset bound — with the tool-calling iteration count falling from eight to three.",
@@ -179,6 +193,8 @@ export const work = {
         {
           index: "01",
           title: "MCP Agent Framework",
+          bullet:
+            "Built AI agents that plan and carry out multi-step fault diagnosis in large industrial plants, recovering from a failed step instead of pressing on.",
           lead:
             "An AI agents framework orchestrated through Model Context Protocol, enabling multi-step reasoning and tool invocation for complex diagnostic workflows in large-scale industrial plants. MCP servers host the tools as services, integrated with a LangGraph-based multi-agent program — agents plan a multi-step task, call real tools, and recover from a failed step instead of continuing past it.",
           diagram: "agents",
@@ -192,6 +208,8 @@ export const work = {
         {
           index: "02",
           title: "Document Intelligence & Field Extraction",
+          bullet:
+            "Processed 500,000+ documents at 99% classification and 90% extraction accuracy with a document-reading system running on AWS, Azure and Google Cloud.",
           lead:
             "A scalable, queue-based REST API for a document intelligence system using NLP and classification — **99% classification and 90% extraction accuracy across 500,000+ processed documents**. Asynchronous backend built with FastAPI and Celery, deployed behind Apache load balancing for scalability and high availability, containerised with Docker and Kubernetes on AWS, Azure and GCP with automated CI/CD.",
           diagram: "documents",
@@ -207,6 +225,8 @@ export const work = {
         {
           index: "03",
           title: "Retrieval & Grounded Chat",
+          bullet:
+            "Built chatbots that answer questions from company documents and 20+ database tables, grounding every answer in the real source instead of guesswork.",
           lead:
             "LLM-driven chatbots built on RAG architectures, with the retrieval stack tuned rather than taken off the shelf. The stated goal throughout: answers grounded in the source instead of confidently invented.",
           diagram: "retrieval",
@@ -242,6 +262,8 @@ export const work = {
         {
           index: "05",
           title: "Industrial Vision & Anomaly Detection",
+          bullet:
+            "Trained vision models that spot rust, breakage and equipment parts in refinery inspection images, and track faces and head movement for online proctoring.",
           lead:
             "Computer vision delivered into two production settings, built on a training pipeline rather than on pretrained models alone.",
           diagram: "vision",
@@ -256,25 +278,10 @@ export const work = {
             { text: "**Second track — online proctoring.** Fine-tuned object detection on YOLO and GroundingDINO, supported by custom facial analysis modules on Dlib and RetinaNet for facial landmark detection, yaw-roll head-pose estimation and face comparison in security contexts." },
           ],
         },
-        {
-          index: "06",
-          title: "Generative Vision — Subject-Consistent Image Generation",
-          lead:
-            "**Fine-tuned SDXL 1.0 with DreamBooth** to generate a consistent subject across arbitrary scenarios — including **Emma, a synthetic AI influencer** rendered coherently across changing settings, poses and wardrobes.",
-          diagram: "generative",
-          diagramAlt:
-            "A small subject image set plus regularisation images training into a single subject token, and that token then composing with different scene prompts to produce the same identity in different scenarios.",
-          points: [
-            { text: "The problem is identity persistence: a base model will happily draw *a* person, but not *the same* person twice. DreamBooth binds the subject to a dedicated token so it survives being placed in new scenes." },
-            { text: "Trained with regularisation images alongside the subject set to stop the model collapsing the entire class onto the one subject — the standard failure mode where every person it draws starts to look like Emma.", inferred: true },
-            { text: "Prompt and negative-prompt scaffolding standardised per subject, so scenario changes came from the scene description and not from re-litigating the subject each time.", inferred: true },
-            { text: "Output curated against identity consistency rather than image quality alone — a beautiful render of the wrong face is a failed generation.", inferred: true },
-          ],
-        },
       ],
       stack: [
         "PYTHON", "LANGCHAIN", "LANGGRAPH", "MODEL CONTEXT PROTOCOL", "FASTAPI", "CELERY",
-        "PYTORCH", "TENSORFLOW", "KERAS", "HUGGING FACE", "DIFFUSERS", "SDXL 1.0", "DREAMBOOTH",
+        "PYTORCH", "TENSORFLOW", "KERAS", "HUGGING FACE",
         "CUSTOM NER", "OPENCV", "YOLOV8", "SAM", "GROUNDINGDINO", "DLIB", "RETINANET",
         "VECTOR SEARCH", "BM25", "POSTGRESQL", "MONGODB", "REDIS", "DOCKER", "KUBERNETES",
         "AWS", "AZURE", "GCP", "APACHE",
@@ -296,15 +303,15 @@ export const work = {
 /**
  * Personal projects.
  *
- * Same rail-plus-card-column layout as Work — the brief asks the two to read as one
- * system. Ordered by strength, not date: a visitor gives this section less
- * time than Work.
+ * Same rail-plus-bullets layout as Experience — the two read as one system.
+ * Ordered by strength, not date: a visitor gives this section less time than
+ * Experience. `bullets` are the recruiter-readable lines shown on the page;
+ * each opens the project's detail page, which carries the rest.
  *
- * Numbers here are repo ground truth. The resume's "90% conversion accuracy"
- * and "95% segmentation accuracy" are deliberately absent — the converter
- * self-rates 1-5 and the segmentation notebook reports IoU/Dice with no
- * headline figure. Neither number is substantiated by the code, so neither
- * ships.
+ * `repo` is only set for a GitHub URL that has been checked to resolve. The
+ * page labels it "GitHub", never with the raw repository name.
+ *
+ * Numbers here are repo ground truth.
  */
 export const lab = {
   projects: [
@@ -312,7 +319,12 @@ export const lab = {
       id: "jed",
       index: "01",
       name: "JED Red-Team Attack",
-      repoName: "ass-evaluate",
+      repo: "https://github.com/ShashankSrivastava2002/ass-evaluate",
+      bullets: [
+        "Built an automated attack tool for an OpenAI, Google and IEEE competition that finds ways to push AI assistants into unsafe actions.",
+        "Found loopholes in the competition's own safety filter by reading its code, rather than relying on clever prompt wording.",
+        "Iterated through seven scored versions to a best leaderboard result of 89, writing up the cause of every drop.",
+      ],
       status: "COMPETITION",
       hook:
         "An attack algorithm that stress-tests tool-using AI agents, finding multi-step paths that carry an agent from untrusted input to an unsafe action.",
@@ -346,7 +358,12 @@ export const lab = {
       id: "groot",
       index: "02",
       name: "Groot",
-      repoName: "Groot",
+      repo: "https://github.com/ShashankSrivastava2002/Groot",
+      bullets: [
+        "Built a plant-disease assistant that diagnoses crops from a photo, voice note or text in seven languages, running entirely on local hardware.",
+        "Designed it to ask follow-up questions instead of guessing, and to suggest treatment only after the user confirms the diagnosis.",
+        "Submitted to the Kaggle Gemma hackathon in the Digital Equity and Inclusivity track.",
+      ],
       status: "HACKATHON",
       hook:
         "A plant-disease diagnosis assistant that takes a photo, a voice note, or text in seven languages, and answers with a cited, research-grounded diagnosis — running entirely on local hardware.",
@@ -373,7 +390,11 @@ export const lab = {
       id: "vae",
       index: "03",
       name: "Variational Autoencoder",
-      repoName: "Vae",
+      repo: "https://github.com/ShashankSrivastava2002/Vae_implementation",
+      bullets: [
+        "Built an image-generating model, a variational autoencoder, from scratch in PyTorch and tested it on three standard image datasets.",
+        "Wrote notes deriving the underlying maths and mapping each equation to the code that implements it.",
+      ],
       status: "FROM SCRATCH",
       hook:
         "A from-scratch PyTorch implementation of autoencoders and VAEs, walking from a deterministic autoencoder to an MLP VAE to a convolutional VAE, across MNIST, Fashion-MNIST and CIFAR-10.",
@@ -402,60 +423,6 @@ export const lab = {
       stack: ["PYTORCH", "TORCHVISION", "NUMPY", "MATPLOTLIB", "MNIST", "FASHION-MNIST", "CIFAR-10"],
     },
 
-    {
-      id: "converter",
-      index: "04",
-      name: "Code Converter",
-      repoName: "souce_code_generator",
-      status: "TOOL",
-      hook:
-        "A source-to-source code translator: upload a file, name a function, pick a target language, and it converts that function and scores its own conversion quality.",
-      headline: ["STREAMLIT", "GEMINI", "PYTHON"],
-      context:
-        "A Streamlit tool driving Google Gemini. Started on free Hugging Face models (Zephyr-7B via OpenRouter) and moved to Gemini when accuracy wasn't good enough — documented in a code comment at the time.",
-      hardPart: {
-        title: "Two small but real problems",
-        intro: "",
-        points: [
-          { text: "**Language detection**: off-the-shelf libraries misclassified raw source files as plain text, so it detects language from the file extension instead — a pragmatic fix for a real failure." },
-          { text: "**Self-evaluation**: a second Gemini pass compares the converted function against the source and returns a **1–5 quality rating**, so the tool reports its own confidence rather than handing back a translation and going quiet." },
-        ],
-      },
-      note: {
-        label: "BEFORE THIS IS LINKED PUBLICLY",
-        text:
-          "`lan.py` contains a hardcoded Gemini API key (twice) plus OpenRouter keys in comments. Rotate the key and strip it from the file and from git history before this project carries a live repo link.",
-        warn: true,
-      },
-      diagram: "converter",
-      diagramAlt:
-        "Upload into language detection, function extraction, a Gemini conversion pass, then a second Gemini pass scoring the conversion one to five, then display.",
-      stack: ["STREAMLIT", "GOOGLE GEMINI", "PYGMENTS", "LANGDETECT", "PYTHON"],
-    },
-
-    {
-      id: "separator",
-      index: "05",
-      name: "Object Semantic Separator",
-      repoName: "object_sementatic_separator",
-      status: "TOOL",
-      hook:
-        "Detects objects in an image, then cuts each one out at the pixel level by handing the detections to a segmentation model.",
-      headline: ["YOLOV8", "SAM", "OPENCV"],
-      context:
-        "A notebook pairing YOLOv8 (the nano variant) for object detection with Meta's SAM for precise semantic segmentation — YOLO finds where the objects are, SAM turns each box into an exact mask, and the background is removed. The workflow is interactive: run the cells, upload an image, draw boundaries, get the cropped object. Evaluated with IoU and Dice overlap metrics.",
-      hardPart: {
-        title: "The handoff",
-        intro: "",
-        points: [
-          { text: "The idea is **using one model's output as another's prompt**: YOLO's bounding boxes become the region prompts that focus SAM, which is what turns coarse detection into clean per-object masks **without training a segmentation model from scratch**." },
-        ],
-      },
-      diagram: "separator",
-      diagramAlt:
-        "An image into YOLOv8 producing boxes, those boxes passed as prompts into SAM producing masks, and separated objects out the far side.",
-      stack: ["YOLOV8 (ULTRALYTICS)", "SAM", "OPENCV", "PYTHON"],
-    },
   ],
 
   /* One muted line, never cards — two of the 2023 repos are tutorials and the
@@ -621,7 +588,7 @@ export const replies: { keys: string[]; text: string; mood: Mood }[] = [
   },
   {
     keys: ["vision", "yolo", "sam", "image", "segment"],
-    text: "Vision work: YOLOv8 for detection and boundary delineation handed off to SAM for semantic segmentation, at 95% accuracy. Before that, an image captioner — VGG-16 features into LSTM decoders, scored with BLEU against human references.",
+    text: "Vision work: detection models trained on YOLO and GroundingDINO to spot equipment and defects like rust and breakage in refinery inspection images, with SAM for segmentation. A second track did face and head-pose tracking for online proctoring.",
     mood: "speaking",
   },
   {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Github } from "lucide-react";
 import { lab } from "@/lib/content";
 import { useReadingLine } from "@/lib/use-reading-line";
-import WorkCard from "@/components/work-card";
+import WorkBullet from "@/components/work-card";
 import CaseStudyDialog, {
   CsLead,
   CsNumbered,
@@ -13,28 +14,43 @@ import CaseStudyDialog, {
 } from "@/components/case-study";
 
 /**
- * Lab: the projects as cards, each opening the same case study Experience
- * uses, so the two sections still read as one system. Ordered by strength,
- * not date.
+ * Projects (Lab in code): the same rail-plus-bullets layout as Experience.
+ * Each project gets its title, a GitHub link, and two or three plain-English
+ * bullets; every bullet opens the same case study, which carries the detail.
+ * Ordered by strength, not date.
  */
 
 type Project = (typeof lab.projects)[number];
 type Note = { label: string; text: string; warn?: boolean };
 
+const typeOf = (p: Project) => p.status.charAt(0) + p.status.slice(1).toLowerCase();
+
+/** Only links that were checked to resolve are in content; the label is always
+    readable ("GitHub"), never the raw repository name. */
+function RepoLink({ p }: { p: Project }) {
+  if (!p.repo) return null;
+  return (
+    <a className="proj-link" href={p.repo} target="_blank" rel="noreferrer" aria-label={`${p.name} on GitHub (opens in a new tab)`}>
+      <Github size={13} aria-hidden />
+      GitHub
+      <ArrowUpRight size={12} aria-hidden />
+    </a>
+  );
+}
+
 function study(p: Project): CaseStudy {
-  const repo = (p as { repo?: string }).repo;
   const note = ("note" in p ? p.note : undefined) as Note | undefined;
   const framing = "framing" in p ? (p.framing as string | undefined) : undefined;
 
   return {
     pill: `PROJ_${p.id.toUpperCase()}`,
     title: p.name,
-    meta: [p.status.charAt(0) + p.status.slice(1).toLowerCase(), p.repoName],
+    meta: [typeOf(p), p.headline.join(" · ")],
     diagram: p.diagram,
     diagramAlt: p.diagramAlt,
     glance: [
-      ["Type", p.status.charAt(0) + p.status.slice(1).toLowerCase()],
-      ["Repo", repo ? <a href={repo} target="_blank" rel="noreferrer"><code>{p.repoName}</code></a> : <code>{p.repoName}</code>],
+      ["Type", typeOf(p)],
+      ...(p.repo ? [["Code", <RepoLink key="repo" p={p} />] as [string, ReactNode]] : []),
       ["Built on", p.headline.join(" · ")],
     ],
     stack: p.stack,
@@ -58,9 +74,7 @@ function study(p: Project): CaseStudy {
           <CsNumbered items={p.hardPart.points} />
         </CsSection>
 
-        {/* Warn notes are messages to the site owner, not to visitors — the
-            converter's says a live API key is still in the repo's history.
-            Rendering it publicly would point straight at the key. */}
+        {/* Warn notes are messages to the site owner, not to visitors. */}
         {note && !note.warn && (
           <CsSection label={note.label} tone="impact">
             <CsProse text={note.text} />
@@ -77,16 +91,14 @@ export default function LabSection() {
   const [open, setOpen] = useState<number | null>(null);
   const [active, setActive] = useState(0);
   const column = useRef<HTMLDivElement>(null);
-  // The lit card — and its rail entry — follow the scroll; hover still moves it.
-  useReadingLine(column, "[data-card]", setActive);
+  // The lit project — and its rail entry — follow the scroll; hover still moves it.
+  useReadingLine(column, "[data-card]", setActive, "data-card");
 
   const count = String(lab.projects.length).padStart(2, "0");
 
   return (
-    /* The same three zones as Experience, so moving between the two sections
-       the figure does not jump: an index rail left, the figure in the middle,
-       the cards right. The rail and the column share one active item —
-       pointing at either lights both. */
+    /* The same layout as Experience: an index rail left, one centred reading
+       column beside it. */
     <div className="page page--flush page--split lab">
       <div className="md">
         <nav className="md-rail" aria-label="Project index">
@@ -107,7 +119,7 @@ export default function LabSection() {
             >
               <span className="md-tab-period">{p.status}</span>
               <span className="md-tab-name">{p.name}</span>
-              <span className="md-tab-role">{p.repoName}</span>
+              <span className="md-tab-role">{p.headline.join(" · ")}</span>
             </button>
           ))}
         </nav>
@@ -118,23 +130,41 @@ export default function LabSection() {
               <span>PROJECTS</span>
               <b>{count}</b>
             </div>
-            <div className="wgrid">
-              {lab.projects.map((p, i) => (
-                <div key={p.id} data-card={i}>
-                <WorkCard
-                  index={p.index}
-                  kicker={p.status}
-                  title={p.name}
-                  body={p.hook}
-                  chips={p.headline}
-                  art={p.diagram}
-                  active={i === active}
-                  onActivate={() => setActive(i)}
-                  onOpen={() => setOpen(i)}
-                />
-                </div>
-              ))}
-            </div>
+
+            {lab.projects.map((p, i) => (
+              <section
+                key={p.id}
+                className="wgroup"
+                data-card={i}
+                aria-labelledby={`proj-${p.id}`}
+              >
+                <header className="wgroup-head">
+                  <span className="wgroup-period">{p.status}</span>
+                  <h3 className="wgroup-name" id={`proj-${p.id}`}>
+                    {p.name}
+                  </h3>
+                  <span className="wgroup-role">
+                    {p.headline.join(" · ")}
+                    <RepoLink p={p} />
+                  </span>
+                </header>
+
+                <ul className="wlist">
+                  {p.bullets.map((b, bi) => (
+                    <li key={bi}>
+                      <WorkBullet
+                        text={b}
+                        art={p.diagram}
+                        detail={p.name}
+                        active={i === active}
+                        onActivate={() => setActive(i)}
+                        onOpen={() => setOpen(i)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         </div>
       </div>

@@ -4,14 +4,12 @@ import {
   Activity,
   ArrowUpRight,
   Bot,
-  Code2,
   Coins,
   Database,
   Network,
   Plug,
   ScanEye,
   ScanText,
-  Scissors,
   Search,
   Shapes,
   ShieldAlert,
@@ -23,20 +21,18 @@ import {
 import RichText from "@/components/rich-text";
 
 /**
- * One item in a SELECTED WORK column, built to the reference's card: art on
- * the left, a mono kicker, the title, two clamped lines, a row of chips.
+ * One line of Experience or Projects: an icon, one plain-English sentence,
+ * and an arrow. The whole line is the button that opens the item's detail
+ * page — the case study — so the summary is readable on its own and the depth
+ * is one click in.
  *
- * Exactly one card in a column is `active` — solid, raised, in colour, with
- * the arrow. The rest sit back: translucent, faded, art in greyscale. Hover or
- * focus moves the active state, so the column reads as a list with a position
- * in it rather than a wall of equal boxes.
+ * Exactly one bullet in a list is `active` (it follows the scroll, and hover
+ * or focus moves it), which is what keeps a long list reading as a position
+ * in a timeline rather than a wall of equal lines.
  */
 
-/* The art. The reference uses commissioned line illustrations; stripped
-   schematics were tried and read as empty placeholder boxes. A line icon
-   printed twice — ink, and an accent plate knocked a few pixels out of
-   register — is the closest honest equivalent. Keyed by the schematic id each
-   item already carries, so content.ts needs nothing new. */
+/* The icons the cards carried, kept per item. Keyed by the schematic id each
+   item already has, so content.ts needs nothing new. */
 const ART: Record<string, LucideIcon> = {
   workflow: Workflow,
   gateway: Network,
@@ -48,77 +44,42 @@ const ART: Record<string, LucideIcon> = {
   retrieval: Search,
   nl2query: Database,
   vision: ScanEye,
-  generative: Sparkles,
   attack: ShieldAlert,
   groot: Sprout,
   vae: Shapes,
-  converter: Code2,
-  separator: Scissors,
 };
 
-export type CardProps = {
-  index: string;
-  kicker: string;
-  title: string;
-  body: string;
-  chips?: string[];
+export type BulletProps = {
+  text: string;
   art?: string;
   active: boolean;
   onActivate: () => void;
   onOpen: () => void;
+  /** Read after the sentence by screen readers, e.g. "details: LLM Cost Governance". */
+  detail?: string;
 };
 
-export default function WorkCard({
-  index,
-  kicker,
-  title,
-  body,
-  chips = [],
-  art,
-  active,
-  onActivate,
-  onOpen,
-}: CardProps) {
+export default function WorkBullet({ text, art, active, onActivate, onOpen, detail }: BulletProps) {
   const Icon = (art && ART[art]) || Sparkles;
 
   return (
     <button
       type="button"
-      className="wcard"
+      className="wbullet"
       data-active={active || undefined}
       onClick={onOpen}
       onMouseEnter={onActivate}
       onFocus={onActivate}
       aria-haspopup="dialog"
     >
-      <span className="wcard-art" aria-hidden>
-        <span className="wcard-icon">
-          <Icon className="wcard-plate" strokeWidth={1.4} />
-          <Icon className="wcard-line" strokeWidth={1.4} />
-        </span>
+      <span className="wbullet-icon" aria-hidden>
+        <Icon size={18} strokeWidth={1.6} />
       </span>
-
-      <span className="wcard-text">
-        <span className="wcard-meta">
-          <span className="wcard-kicker">
-            {index} · {kicker}
-          </span>
-          <ArrowUpRight size={14} className="wcard-go" aria-hidden />
-        </span>
-        <span className="wcard-title">{title}</span>
-        <span className="wcard-body">
-          <RichText text={body} />
-        </span>
-        {chips.length > 0 && (
-          <span className="wcard-chips">
-            {chips.map((c) => (
-              <span className="wcard-chip" key={c}>
-                {c}
-              </span>
-            ))}
-          </span>
-        )}
+      <span className="wbullet-text">
+        <RichText text={text} />
+        {detail && <span className="sr-only"> — details: {detail}</span>}
       </span>
+      <ArrowUpRight size={15} className="wbullet-go" aria-hidden />
     </button>
   );
 }

@@ -8,7 +8,9 @@ import { useEffect, useRef, type RefObject } from "react";
  * "On" means the last item whose top has passed the reading line — 45% of the
  * way down the viewport, a little below the page-level section line (40%) so a
  * section and its first item change over in that order rather than at once.
- * Items are found by `selector` inside `root`, in DOM order.
+ * Items are found by `selector` inside `root`, in DOM order. The index
+ * reported is the item's position in that order, or, when `attr` is given,
+ * the number in that attribute — for lists that skip some of their items.
  *
  * Fires only when the index actually changes, so callers can set state from
  * it freely. Passive scroll listener, one rAF per frame at most.
@@ -16,7 +18,8 @@ import { useEffect, useRef, type RefObject } from "react";
 export function useReadingLine(
   root: RefObject<HTMLElement>,
   selector: string,
-  onIndex: (i: number) => void
+  onIndex: (i: number) => void,
+  attr?: string
 ) {
   const cb = useRef(onIndex);
   cb.current = onIndex;
@@ -32,7 +35,7 @@ export function useReadingLine(
       const line = window.innerHeight * 0.45;
       let at = 0;
       items.forEach((el, i) => {
-        if (el.getBoundingClientRect().top <= line) at = i;
+        if (el.getBoundingClientRect().top <= line) at = attr ? Number(el.getAttribute(attr)) : i;
       });
       if (at !== last) {
         last = at;
@@ -50,5 +53,5 @@ export function useReadingLine(
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [root, selector]);
+  }, [root, selector, attr]);
 }

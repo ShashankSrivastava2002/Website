@@ -443,6 +443,8 @@ export default function RobotStage({
   cycleHome = false,
   /** 0 = robot, 1 = human. Drives the About-page morph. */
   morph = 0,
+  /** false stops the render loop while the layer is hidden */
+  running = true,
   /** plays the walk-in from off-screen once, on first mount */
   walkIn = false,
   /** shifts the whole rig sideways (About puts it in the left column) */
@@ -456,6 +458,7 @@ export default function RobotStage({
   paused?: boolean;
   cycleHome?: boolean;
   morph?: number;
+  running?: boolean;
   walkIn?: boolean;
   offsetX?: number;
   tumbleGen?: number;
@@ -481,6 +484,9 @@ export default function RobotStage({
          is a glossy black silhouette on a flat field, where the difference is
          very hard to see. Retina still gets sub-pixel detail. */
       dpr={[1, 1.6]}
+      /* Experience and Projects hide the layer; while hidden nothing is
+         drawn, so the GPU sits idle instead of rendering an invisible figure. */
+      frameloop={running ? "always" : "never"}
       shadows
       camera={{ position: [0, 0.15, 6.2], fov: 34 }}
       /* The composer owns tone mapping now — leaving the renderer's own

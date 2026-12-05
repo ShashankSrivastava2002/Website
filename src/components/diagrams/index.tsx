@@ -384,36 +384,6 @@ const D: Record<string, { w: number; h: number; body: ReactNode }> = {
     ),
   },
 
-  // 06 — one token feeding many scenes
-  generative: {
-    w: 720,
-    h: 226,
-    body: (
-      <>
-        <Node x={8} y={40} w={128} h={34} label="subject images" />
-        <Node x={8} y={110} w={128} h={34} label="regularisation" sub="stops class collapse" muted />
-        <Node x={196} y={72} w={148} h={44} label="DreamBooth" sub="SDXL 1.0 fine-tune" />
-        <Edge d="M136 57 C166 57 166 88 196 88" />
-        <Edge d="M136 127 C166 127 166 102 196 102" />
-
-        <Dot cx={424} cy={94} r={34} label="⟨token⟩" accent />
-        <Edge d="M344 94 H390" accent />
-
-        <Node x={558} y={20} w={150} h={30} label="scene A" muted />
-        <Node x={558} y={62} w={150} h={30} label="scene B" muted />
-        <Node x={558} y={104} w={150} h={30} label="scene C" muted />
-        <Node x={558} y={146} w={150} h={30} label="scene D" muted />
-        <Edge d="M458 88 C510 88 510 35 558 35" accent />
-        <Edge d="M458 92 C510 92 510 77 558 77" accent />
-        <Edge d="M458 98 C510 98 510 119 558 119" accent />
-        <Edge d="M458 102 C510 102 510 161 558 161" accent />
-        <Label x={424} y={158} accent>SAME IDENTITY, ANY SCENE</Label>
-      </>
-    ),
-  },
-
-  /* ------------------------------- LAB ------------------------------- */
-
   // the url-before-data gap is load-bearing
   attack: {
     w: 720,
@@ -514,45 +484,6 @@ const D: Record<string, { w: number; h: number; body: ReactNode }> = {
         <Edge d="M680 124 V168" dashed />
         <Edge d="M564 124 V168" dashed />
         <Label x={330} y={190} accent>2-D LATENT — THE WHOLE THING IS VISUAL</Label>
-      </>
-    ),
-  },
-
-  // it scores its own output
-  converter: {
-    w: 720,
-    h: 152,
-    body: (
-      <>
-        <Node x={8} y={56} w={96} h={36} label="upload" />
-        <Node x={132} y={56} w={124} h={36} label="detect language" sub="from extension" accent />
-        <Node x={284} y={56} w={116} h={36} label="extract fn" />
-        <Node x={428} y={56} w={116} h={36} label="Gemini convert" />
-        <Node x={572} y={56} w={136} h={36} label="Gemini score" sub="1–5 quality" accent />
-        <Edge d="M104 74 H132" />
-        <Edge d="M256 74 H284" />
-        <Edge d="M400 74 H428" />
-        <Edge d="M544 74 H572" accent />
-        <Label x={194} y={120} accent>LIBRARIES CALLED SOURCE FILES &quot;PLAIN TEXT&quot;</Label>
-      </>
-    ),
-  },
-
-  // the box-as-prompt arrow is the point
-  separator: {
-    w: 720,
-    h: 168,
-    body: (
-      <>
-        <Node x={8} y={62} w={96} h={40} label="image" />
-        <Node x={168} y={62} w={124} h={40} label="YOLOv8" sub="boxes" />
-        <Edge d="M104 82 H168" />
-        <Node x={392} y={62} w={116} h={40} label="SAM" sub="masks" />
-        <Edge d="M292 82 H392" accent />
-        <Label x={342} y={50} accent>BOXES AS PROMPTS</Label>
-        <Node x={584} y={62} w={128} h={40} label="separated objects" />
-        <Edge d="M508 82 H584" />
-        <Label x={342} y={136}>no segmentation model trained from scratch</Label>
       </>
     ),
   },

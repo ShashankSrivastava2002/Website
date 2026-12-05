@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { work } from "@/lib/content";
 import { EASE, STAGE } from "@/lib/motion";
 import { useReadingLine } from "@/lib/use-reading-line";
-import WorkCard from "@/components/work-card";
+import WorkBullet from "@/components/work-card";
 import CaseStudyDialog, {
   CsChips,
   CsLead,
@@ -15,25 +15,16 @@ import CaseStudyDialog, {
 } from "@/components/case-study";
 
 /**
- * Experience, laid out the way the reference lays out Work: the career rail on
- * the left, the figure standing in the open middle, and one column of cards on
- * the right. The rail picks a company; a card opens its case study.
- *
- * This used to be the whole of every area written out down one column —
- * heading, schematic, a run of bullets, eleven times — which is what made it
- * read as documentation. The cards are the summary layer that was missing;
- * the depth is still all here, one click in, and laid out with rhythm.
+ * Experience: the career rail on the left and, beside it, one centred reading
+ * column. Under each company's title is a short list of plain-English
+ * achievement bullets; each bullet opens that area's case study, where the
+ * engineering detail lives. The robot steps out for this section, so there is
+ * no empty middle zone any more.
  */
 
 type Company = (typeof work.companies)[number];
 type Area = Company["areas"][number];
 type Point = { text: string; inferred?: boolean };
-
-/** Two-line card body: the lead when it is a real sentence, else the first point. */
-function summary(a: Area) {
-  const lead = "lead" in a ? a.lead : undefined;
-  return lead && lead.length >= 40 ? lead : a.points[0]?.text ?? "";
-}
 
 /**
  * The phrases the copy already bolds — the author's own emphasis — lifted into
@@ -131,22 +122,20 @@ const timeline = work.companies.flatMap((c, ci) =>
 );
 const studies = timeline.map((t) => t.study);
 
-const chipsFor = (c: Company, a: Area) =>
-  stackFor([("lead" in a ? a.lead : "") ?? "", ...a.points.map((p) => p.text)].join(" "), c.stack).slice(0, 3);
+/** The recruiter line for an area, if it has one. Areas without one are still
+    case studies — the pager reaches them — they just have no line of their own. */
+const bulletOf = (a: Area) => ("bullet" in a ? (a.bullet as string) : undefined);
 
 /**
  * Experience as one continuous timeline.
  *
- * It used to be master-detail: the rail picked a company and the column showed
- * only that company's cards, so reading past Delhivery meant finding and
- * clicking the rail. Now every company's cards run down the one column in
- * order, each group under its own header, and scrolling carries the reader
- * from the end of one company straight into the next. The rail stays beside
- * them as a position indicator — it lights the company being read, and a
- * click scrolls to that company.
+ * Every company's bullets run down the one column in order, each group under
+ * its own header, and scrolling carries the reader from the end of one company
+ * straight into the next. The rail stays beside them as a position indicator —
+ * it lights the company being read, and a click scrolls to that company.
  *
- * The active card follows the reading line too, so the column lights up card
- * by card as it scrolls past. Hover and focus still move it directly.
+ * The active bullet follows the reading line too. Hover and focus still move
+ * it directly.
  */
 export default function WorkSection() {
   const [open, setOpen] = useState<number | null>(null);
@@ -154,7 +143,7 @@ export default function WorkSection() {
   const [company, setCompany] = useState(0);
   const column = useRef<HTMLDivElement>(null);
 
-  useReadingLine(column, "[data-card]", setActive);
+  useReadingLine(column, "[data-card]", setActive, "data-card");
   useReadingLine(column, "[data-group]", setCompany);
 
   const jumpTo = useCallback((ci: number) => {
@@ -164,11 +153,10 @@ export default function WorkSection() {
     el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   }, []);
 
-  const total = String(timeline.length).padStart(2, "0");
+  const total = String(timeline.filter((t) => bulletOf(t.area)).length).padStart(2, "0");
 
   return (
-    /* page--split: rail left, the figure standing in the open middle, one
-       column of cards right — the reference's three zones. */
+    /* page--split: rail left, one centred reading column beside it. */
     <div className="page page--flush page--split">
       <div className="md">
         <nav className="md-rail" aria-label="Companies">
@@ -211,30 +199,26 @@ export default function WorkSection() {
                   <h3 className="wgroup-name" id={`wgroup-${c.id}`}>
                     {c.name}
                   </h3>
-                  <span className="wgroup-role">
-                    {c.role} · {String(c.areas.length).padStart(2, "0")} projects
-                  </span>
+                  <span className="wgroup-role">{c.role}</span>
                 </header>
 
-                <div className="wgrid">
-                  {timeline.map((t, gi) =>
-                    t.ci !== ci ? null : (
-                      <div key={`${c.id}-${t.area.index}`} data-card={gi}>
-                        <WorkCard
-                          index={t.area.index}
-                          kicker={c.name}
-                          title={t.area.title}
-                          body={summary(t.area)}
-                          chips={chipsFor(c, t.area)}
+                <ul className="wlist">
+                  {timeline.map((t, gi) => {
+                    const line = bulletOf(t.area);
+                    return t.ci !== ci || !line ? null : (
+                      <li key={`${c.id}-${t.area.index}`} data-card={gi}>
+                        <WorkBullet
+                          text={line}
                           art={t.area.diagram}
+                          detail={t.area.title}
                           active={gi === active}
                           onActivate={() => setActive(gi)}
                           onOpen={() => setOpen(gi)}
                         />
-                      </div>
-                    )
-                  )}
-                </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
             ))}
           </div>

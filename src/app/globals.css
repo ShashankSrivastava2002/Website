@@ -307,6 +307,22 @@ body::before {
   z-index: var(--z-figure-lift);
 }
 
+/* Off on Experience and Projects, and on everything but Home below 1100px
+   (page.tsx, FIGURE_ON). A fade on the fixed layer, so the figure never
+   slides or pops; under reduced motion it simply switches. */
+.robot-layer[data-on="false"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s var(--ease), visibility 0s linear 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot-layer,
+  .robot-layer[data-on="false"] {
+    transition: none;
+  }
+}
+
 .robot-canvas {
   width: 100% !important;
   height: 100% !important;
@@ -2767,16 +2783,16 @@ body[data-away="true"] .medallion {
 /* work cards — Experience and Lab, built to the reference's Work page      */
 /* ====================================================================== */
 
-/* Three zones: rail left, the figure standing in the open middle, one column
-   of 487px cards right. See docs/design-reference-fuch.md, "Correction — the
-   composition". */
+/* Two zones now: rail left, and one reading column beside it, centred in the
+   space that is left and capped at ~760px. The figure no longer stands in a
+   middle zone on these two sections, so there is no gap held open for it. */
 .page--split .md {
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
 }
 
 .page--split .md-detail {
-  justify-self: end;
-  width: min(100%, 487px);
+  justify-self: center;
+  width: min(100%, 760px);
 }
 
 .wgrid {
@@ -3001,11 +3017,6 @@ body[data-away="true"] .medallion {
   .page--split .md-detail {
     justify-self: stretch;
     width: auto;
-  }
-
-  [data-section="work"] .robot-layer,
-  [data-section="lab"] .robot-layer {
-    opacity: 0;
   }
 }
 
@@ -3955,5 +3966,159 @@ body[data-away="true"] .medallion {
 @media (max-width: 1180px) {
   .wgroup {
     scroll-margin-top: 84px;
+  }
+}
+
+/* ------------------------ achievement bullets ------------------------ */
+
+/* Experience and Projects: one plain sentence per line, each the button that
+   opens its case study. The icon the old card carried is kept at the start of
+   the line; the arrow says "opens something". The active line (it follows the
+   scroll) gets the accent and a faint wash; the rest stay fully legible. */
+.wlist {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbullet {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 12px 12px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.wbullet[data-active] {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.wbullet:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.wbullet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wbullet-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--accent) 8%, #ffffff);
+  transition: color 0.3s var(--ease), background 0.3s var(--ease);
+}
+
+.wbullet[data-active] .wbullet-icon,
+.wbullet:hover .wbullet-icon {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, #ffffff);
+}
+
+.wbullet-text {
+  font-size: 16px;
+  line-height: 1.55;
+  /* 34px icon box: drop the first line onto its centre */
+  padding-top: 5px;
+}
+
+.wbullet-go {
+  margin-top: 9px;
+  color: var(--muted);
+  opacity: 0.6;
+  transition: color 0.3s var(--ease), opacity 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.wbullet[data-active] .wbullet-go,
+.wbullet:hover .wbullet-go {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.wbullet:hover .wbullet-go {
+  transform: translate(2px, -2px);
+}
+
+/* Project header link: a readable label, never the raw repository name. */
+.proj-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 12px;
+  padding: 3px 9px;
+  min-height: 24px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.proj-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.proj-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .wbullet {
+    grid-template-columns: 28px minmax(0, 1fr) 14px;
+    gap: 10px;
+    padding: 10px 6px;
+  }
+
+  .wbullet-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .wbullet-text {
+    font-size: 15px;
+    padding-top: 3px;
+  }
+
+  .wbullet-go {
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wbullet,
+  .wbullet-icon,
+  .wbullet-go {
+    transition: none;
+  }
+
+  .wbullet:hover .wbullet-go {
+    transform: none;
+  }
+}
+
+/* Below 1100px the figure shows on Home only (page.tsx, FIGURE_ON), so the
+   About flip would morph a figure nobody can see — the control goes with it. */
+@media (max-width: 1100px) {
+  .figure-hit {
+    display: none;
   }
 }

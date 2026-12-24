@@ -116,6 +116,30 @@ export default function CaseStudyDialog({
     };
   }, [isOpen]);
 
+  /* Back closes the study. It is an overlay, not a page, so with no history
+     entry of its own a Backspace or a two-finger swipe went back past the
+     whole site — to a blank tab, when the site was the first thing opened.
+     Opening pushes one entry (same URL, nothing visible changes); Back pops
+     it and closes. Closing any other way (×, Escape, the backdrop) takes that
+     entry back off, so Back afterwards still means "leave the site". Stepping
+     between studies with Next/Prev stays on the one entry. */
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!isOpen) return;
+    history.pushState({ ...(history.state ?? {}), shashStudy: true }, "");
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      closeRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (!popped && history.state?.shashStudy) history.back();
+    };
+  }, [isOpen]);
+
   // Every item starts at its top, not wherever the previous one was scrolled.
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;

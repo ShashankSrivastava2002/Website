@@ -3865,9 +3865,9 @@ body[data-away="true"] .medallion {
 @media (max-width: 768px) {
   .brief {
     align-self: center;
-    width: min(100%, 420px);
+    width: auto;
     margin-top: 16px;
-    padding: 14px 14px 16px;
+    padding: 8px 16px;
     gap: 12px;
     border-radius: var(--radius-card);
     border: 1px solid var(--glass-edge);
@@ -3881,15 +3881,6 @@ body[data-away="true"] .medallion {
     font-size: var(--text-body);
   }
 
-  /* Role and company take the first line on their own; the separator after
-     them was left hanging at the end of it. */
-  .brief-line > :first-child {
-    flex-basis: 100%;
-  }
-
-  .brief-line > .brief-sep:nth-child(2) {
-    display: none;
-  }
 
   .brief-proof {
     display: grid;
@@ -4120,5 +4111,273 @@ body[data-away="true"] .medallion {
 @media (max-width: 1100px) {
   .figure-hit {
     display: none;
+  }
+}
+
+/* ------------------------ rail titles ------------------------ */
+
+/* The rail's head names the section in words, larger than the mono labels
+   under it, with the count kept on the right. */
+.md-rail-head--title {
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+/* Same face and size as About's "03 / ABOUT" label, so the three section
+   titles read as one set. */
+.md-rail-title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--section-title, 26px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  /* The section's accent — the blue-teal on Experience and Projects, the
+     green on About — so the three titles carry the page colour. */
+  color: var(--accent);
+}
+
+.md-rail-head--title b {
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .md-rail-title,
+  .page-index {
+    --section-title: 22px;
+  }
+}
+
+/* ------------------------ about + contact ------------------------ */
+
+/* The right column is now a stack: the profile card, then the contact card. */
+.about-stack {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* The figure column is as tall as the stack; the badges and the flip control
+   stay one screen high beside the fixed figure instead of spreading down it. */
+.about-figure-stick {
+  position: sticky;
+  top: 0;
+  height: min(100dvh - 150px, 720px);
+}
+
+@media (max-width: 1100px) {
+  .about-figure-stick {
+    position: relative;
+    height: 300px;
+  }
+}
+
+.about-contact {
+  display: grid;
+  gap: 14px;
+}
+
+.about-contact .availability .clock {
+  font-family: var(--mono);
+}
+
+.about-msg-head {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* Education and base, side by side. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+}
+
+.fact {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.fact dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.fact dd {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.fact dd b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fact dd span {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 560px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* "03 / ABOUT" at the size of the Experience and Projects titles. */
+.page-index {
+  font-size: var(--section-title, 26px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding-top: 0;
+  line-height: 1.2;
+}
+
+/* The label is wide now; on a phone the lead goes under it, not beside. */
+@media (max-width: 768px) {
+  .page-intro {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+/* --------------------- education / based in --------------------- */
+
+.about-sub {
+  margin-top: 20px;
+}
+
+.edu {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.edu-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+}
+
+.edu-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.edu-text b {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.edu-text span {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.edu-period {
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .edu {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .edu-period {
+    grid-column: 2;
+  }
+}
+
+/* ------------------------ link bubbles ------------------------ */
+
+/* The About seals are links now (GitHub, LinkedIn). */
+a.medallion {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.medallion .medallion-value {
+  display: grid;
+  place-items: center;
+}
+
+a.medallion:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+
+/* Home's brief is just a pin and the city. */
+.brief-pin {
+  flex: none;
+  color: var(--accent);
+}
+
+.brief-line {
+  gap: 6px;
+}
+
+
+/* About's title, built like the Experience and Projects rail heads and the
+   same width as their rail, so the three line up as one set. */
+.about-title {
+  width: min(100%, 280px);
+  margin-bottom: 24px;
+}
+
+.about-card > .about-sub:first-child {
+  margin-top: 0;
+}
+
+
+/* Experience lines are plain text while their detail pages are switched off:
+   no pointer, no hover wash beyond the active one. */
+.wbullet--static {
+  cursor: default;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.wbullet--static:hover {
+  background: transparent;
+}
+
+.wbullet--static[data-active] {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+@media (max-width: 560px) {
+  .wbullet--static {
+    grid-template-columns: 28px minmax(0, 1fr);
   }
 }

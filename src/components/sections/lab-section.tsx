@@ -102,9 +102,9 @@ export default function LabSection() {
     <div className="page page--flush page--split lab">
       <div className="md">
         <nav className="md-rail" aria-label="Project index">
-          <div className="md-rail-head" aria-hidden>
-            <span>INDEX</span>
-            <b>{count}</b>
+          <div className="md-rail-head md-rail-head--title">
+            <h2 className="md-rail-title">Projects</h2>
+            <b aria-hidden>{count}</b>
           </div>
           {lab.projects.map((p, i) => (
             <button

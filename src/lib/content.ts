@@ -30,11 +30,13 @@ export const suggestions = {
 export const sectionSuggestions: Record<string, string[]> = {
   work: ["where has he worked?", "what did he ship at Delhivery?", "his biggest impact?"],
   lab: ["what has he built?", "which papers has he implemented?", "tell me about the agent framework"],
-  about: ["who is he, really?", "where has he worked?", "what's he like to work with?"],
-  contact: ["is he open to work?", "how fast does he reply?", "what should I send him?"],
+  /* About carries Contact now, so its prompts cover both. */
+  about: ["who is he, really?", "is he open to work?", "how fast does he reply?"],
 };
 
-export const sections = ["home", "work", "lab", "about", "contact"] as const;
+/* Contact lives inside About now — one section for "who is he and how do I
+   reach him". A /#contact link still lands on the contact block. */
+export const sections = ["home", "work", "lab", "about"] as const;
 export type Section = (typeof sections)[number];
 
 /** The nav reads long-form now that it runs vertically — a horizontal pill had
@@ -42,9 +44,8 @@ export type Section = (typeof sections)[number];
 export const sectionLabels: Record<Section, string> = {
   home: "HOME",
   work: "EXPERIENCE",
-  lab: "LAB",
+  lab: "PROJECTS",
   about: "ABOUT",
-  contact: "CONTACT",
 };
 
 export const bootLines = [
@@ -435,53 +436,19 @@ export const lab = {
 };
 
 export const about = {
-  intro:
-    "The human behind the systems — two years turning research-grade models into things that hold up in production.",
+  /** Where he works from, shown on About beside education and contact. */
+  based: "Gurugram, India",
 
-  /** The two identities the About page morphs between. */
-  ai: {
-    name: "shash.ai",
-    role: "BUILDER · AI DEVELOPER · DELHIVERY",
-    bio: "I'm shash — the AI Shashank built to keep his archive and talk to whoever wanders in. He's an AI Developer at Delhivery, previously InteligenAI and Spector.AI. Most of what I know, I learned from watching him work.",
-  },
-  human: {
-    name: "Shashank Srivastava.",
-    role: "AI DEVELOPER · DELHIVERY · B.TECH ECE, HBTU",
-    bio: "The one who actually writes the code. Two years building agent frameworks, document pipelines, and vision systems that run in production across three clouds — and the reason there's an archive for me to keep at all.",
-  },
-
-  /**
-   * The numbers are the same for both identities — that's the point. Each
-   * morph re-runs the scramble on them, which is what sells "these are the
-   * same entity" without inventing two different sets of figures.
-   */
-  stats: [
-    { value: "500K+", label: "DOCS PROCESSED" },
-    { value: "99%", label: "CLASSIFICATION ACCURACY" },
-    { value: "3", label: "CLOUDS IN PRODUCTION" },
-  ],
-
-  /** The proof points, scattered across the figure column as physical seals
-      rather than text pills — `value` is the face of the coin, `label` the
-      caption under it. `spin` is a resting tilt so they read as objects
-      somebody put down, not as a row. x/y are percentages of the column; they
-      stay out of the middle band, where the figure stands. */
+  /** The bubbles in the figure column, around the figure — `icon` is the
+      face, `label` the caption, `spin` a resting tilt. x/y are percentages of
+      the column and stay out of the middle band, where the figure stands.
+      Link bubbles take their href from `contact.links`, so there is one source
+      for them; the location bubble is not a link. */
   badges: [
-    { value: "✓", label: "SHIPPED", tint: "#5b6ee1", x: 13, y: 20, spin: -8 },
-    { value: "500K", label: "DOCS", tint: "#e0574f", x: 79, y: 28, spin: 6 },
-    { value: "99%", label: "ACCURACY", tint: "#e8b73a", x: 9, y: 60, spin: -5 },
-    { value: "3", label: "CLOUDS", tint: "#4aa585", x: 82, y: 64, spin: 9 },
-    { value: "'24", label: "HBTU", tint: "#7d8794", x: 86, y: 90, spin: -12 },
-  ],
-  manifesto:
-    "When he isn't wiring agents together, he's pulling apart the models underneath them — reading papers, breaking benchmarks, and rebuilding the result until it runs on something smaller. I'm what that habit looks like once it learns to talk.",
-  /* No longer shown — the TRAJECTORY marquee under the About card is gone
-     for the same reason the Lab strip is. Kept in case it lands somewhere. */
-  trajectory: [
-    { year: "2026", org: "DELHIVERY" },
-    { year: "2024", org: "INTELIGENAI" },
-    { year: "2024", org: "SPECTOR.AI" },
-    { year: "2020", org: "HBTU KANPUR" },
+    { icon: "github" as const, label: "GITHUB", tint: "#3a4250", x: 14, y: 20, spin: -7 },
+    { icon: "linkedin" as const, label: "LINKEDIN", tint: "#2a6fb3", x: 85, y: 28, spin: 6 },
+    { icon: "mail" as const, label: "EMAIL", tint: "#c2553f", x: 12, y: 62, spin: 5 },
+    { icon: "map" as const, label: "GURUGRAM", tint: "#2f8a6c", x: 87, y: 70, spin: -6 },
   ],
 };
 
@@ -522,49 +489,12 @@ export const contact = {
 };
 
 /**
- * The recruiter's minute. Everything someone skimming for sixty seconds is
- * looking for — what he does and where, whether he is available, the proof,
- * and the CV — on the first screen, under the name. Nothing new is claimed
- * here: the role and company are Experience's, the numbers are About's.
+ * The line under the name on Home: where he is.
  */
 export const brief = {
-  role: "AI Developer",
-  company: work.companies[0].name,
-  status: "Open to opportunities",
-  location: "India · IST",
-  proof: about.stats,
-  cv: contact.links.find((l) => l.icon === "file")?.href ?? "/shashank-resume.pdf",
+  location: "Gurugram, India",
 };
 
-/**
- * The Contact conversation.
- *
- * A scripted multi-turn flow rather than a form: it asks what you want, then
- * your name and email, and ends by handing you a pre-filled mail draft. There
- * is no server here, so the last step has to be a `mailto:` — which means the
- * message is composed in your own client and nothing is submitted anywhere.
- */
-export const contactFlow = {
-  opener: "hey — i'm shash, shashank's assistant. what brings you here?",
-  intents: [
-    { id: "hire", label: "Hire me", sub: "Full-time or contract" },
-    { id: "project", label: "A project", sub: "Something to build or rescue" },
-    { id: "hi", label: "Just say hi", sub: "Anything else on your mind" },
-  ],
-  ack: {
-    hire: "good — he's open to that. who am i speaking to?",
-    project: "he likes those. who am i speaking to?",
-    hi: "always welcome. who am i speaking to?",
-  } as Record<string, string>,
-  askEmail: (name: string) => `nice to meet you, ${name}. what's the best email to reach you on?`,
-  askDetail: "and roughly what's on your mind? a line or two is plenty.",
-  done: "got it. i've put that into a draft for you — hit send and it lands in his inbox.",
-  subjects: {
-    hire: "Role opportunity",
-    project: "Project enquiry",
-    hi: "Hello",
-  } as Record<string, string>,
-};
 
 /**
  * Scripted replies for the chat widget. Matching is a simple keyword scan —
@@ -603,7 +533,7 @@ export const replies: { keys: string[]; text: string; mood: Mood }[] = [
   },
   {
     keys: ["hire", "available", "open", "job", "freelance", "contact", "open to work", "reply", "send"],
-    text: "He's open to interesting problems in applied AI. Easiest route is srivastavashashank46@gmail.com — he answers within a day. The contact page has everything else.",
+    text: "He's open to interesting problems in applied AI. Easiest route is srivastavashashank46@gmail.com — he answers within a day. The About section has everything else.",
     mood: "happy",
   },
   {

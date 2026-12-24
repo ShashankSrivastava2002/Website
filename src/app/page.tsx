@@ -12,7 +12,6 @@ import HomeSection from "@/components/sections/home-section";
 import WorkSection from "@/components/sections/work-section";
 import LabSection from "@/components/sections/lab-section";
 import AboutSection from "@/components/sections/about-section";
-import ContactSection from "@/components/sections/contact-section";
 import { NowPlaying } from "@/components/floating-ui";
 import { sections, sectionLabels, contact, type Section, type Mood } from "@/lib/content";
 import type { Pose } from "@/components/robot/poses";
@@ -35,18 +34,16 @@ const FIGURE_X: Record<Section, number> = {
   /* Not shown on Experience or Projects (see FIGURE_ON). */
   work: 0,
   lab: 0,
-  /* Measured from the About figure column — see useGutterX. A fixed -1.62
-     centred it at 1470px but put it half behind the card at 1200px. */
+  /* Measured from the About figure column instead — see useGutterX. A fixed
+     -1.62 centred it at 1470px but put it half behind the card at 1200px. */
   about: -1.62,
-  /* Measured instead — see useGutterX. */
-  contact: 0,
 };
 
 /**
  * Where the figure appears at all. Experience and Projects are reading
  * surfaces — a rail and a column of text — and a figure standing behind text
  * is a legibility problem, not depth. Below the single-column breakpoint it is
- * Home only: About and Contact stack into one column there, and the figure
+ * Home only: About stacks into one column there, and the figure
  * would stand behind their panels.
  */
 const FIGURE_ON: Record<Section, boolean> = {
@@ -54,7 +51,6 @@ const FIGURE_ON: Record<Section, boolean> = {
   work: false,
   lab: false,
   about: true,
-  contact: true,
 };
 
 /** Which pose the robot holds on each section. Home runs its own cycle. */
@@ -63,11 +59,10 @@ const SECTION_POSE: Record<Section, Pose> = {
   work: "work",
   lab: "work",
   about: "idle",
-  contact: "bow",
 };
 
 /**
- * Below the About/Contact grid breakpoint every section is one column, so
+ * Below the About grid breakpoint every section is one column, so
  * there is no left column to push the figure into, and the figure is shown on
  * Home only.
  */
@@ -84,9 +79,9 @@ function useSingleColumn() {
 }
 
 /**
- * Contact's figure stands in the gutter between its two columns. That gutter
- * is not centred and its offset changes with the width (−38px at 1120, −136px
- * at 1366), so at any fixed x the figure's arm tucked under a panel somewhere.
+ * About's figure stands in the column beside the cards. That column is not
+ * centred and its offset changes with the width, so at any fixed x the figure
+ * ended up half behind the card somewhere.
  * Converted to world units off the camera (fov 34, z 6.2): the vertical fov
  * fixes how many pixels one unit is, from the viewport height.
  */
@@ -118,15 +113,8 @@ export default function Page() {
      else read, come back with the controls. */
   const [paused] = useState(false);
   const [returning, setReturning] = useState(false);
-  const contactX = useGutterX("#contact .contact-gutter");
   const aboutX = useGutterX("#about .about-figure");
-  const figureX = singleColumn
-    ? 0
-    : section === "contact"
-      ? contactX
-      : section === "about"
-        ? aboutX
-        : FIGURE_X[section];
+  const figureX = singleColumn ? 0 : section === "about" ? aboutX : FIGURE_X[section];
   const figureOn = FIGURE_ON[section] && (!singleColumn || section === "home");
 
   // Skip the boot sequence on repeat visits within a session.
@@ -168,7 +156,6 @@ export default function Page() {
   useEffect(() => {
     if (section === "work" || section === "lab") setMood("thinking");
     else if (section === "about") setMood("bashful");
-    else if (section === "contact") setMood("listening");
     else setMood("idle");
   }, [section]);
 
@@ -218,7 +205,7 @@ export default function Page() {
      the note at the top of globals.css.
 
      While a nav click is smooth-scrolling, the sections it passes over are
-     ignored — otherwise a jump from Home to Contact walked the figure through
+     ignored — otherwise a jump from Home to About walked the figure through
      three poses and three tumbles on the way. Any input of the visitor's own
      hands control straight back. */
   const navTarget = useRef<Section | null>(null);
@@ -294,8 +281,14 @@ export default function Page() {
      behind it. */
   useEffect(() => {
     if (booting) return;
-    const h = window.location.hash.slice(1) as Section;
-    if ((sections as readonly string[]).includes(h)) goTo(h, false);
+    const h = window.location.hash.slice(1);
+    if ((sections as readonly string[]).includes(h)) {
+      goTo(h as Section, false);
+    } else if (h === "contact") {
+      // Contact was its own section; old links land on its block in About.
+      goTo("about", false);
+      document.getElementById("contact")?.scrollIntoView({ block: "start" });
+    }
   }, [booting, goTo]);
 
   /** Nav chat icon: back to the top, then put the caret in the ask box. The
@@ -311,7 +304,6 @@ export default function Page() {
   const githubHref = contact.links.find((l) => l.icon === "github")?.href;
 
   const [human, setHuman] = useState(false);
-  const [morphGen, setMorphGen] = useState(0);
 
   // Landing on About plays the reveal on its own after a short beat; after
   // that it's on the visitor, via the figure's hit area.
@@ -322,7 +314,6 @@ export default function Page() {
     }
     const id = setTimeout(() => {
       setHuman(true);
-      setMorphGen((g) => g + 1);
     }, 800);
     return () => clearTimeout(id);
   }, [section]);
@@ -330,7 +321,6 @@ export default function Page() {
   /** The identity flip is triggered by clicking the figure, not on a timer. */
   const flip = useCallback(() => {
     setHuman((v) => !v);
-    setMorphGen((g) => g + 1);
   }, []);
 
   return (
@@ -347,7 +337,7 @@ export default function Page() {
       )}
 
       {/* -------------------- the robot, behind everything -------------------- */}
-      {/* Shown on Home, About and Contact (Home only on narrow screens) —
+      {/* Shown on Home and About (Home only on narrow screens) —
           see FIGURE_ON. Hidden is an opacity fade, never an unmount, so the
           figure does not reload or re-walk in; while it is hidden the render
           loop stops. */}
@@ -400,7 +390,7 @@ export default function Page() {
           >
             <span className="nav-index" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
             <span className="nav-label">{sectionLabels[s]}</span>
-            <span className="nav-label nav-label--short">{s.toUpperCase()}</span>
+            <span className="nav-label nav-label--short">{s === "lab" ? "PROJECTS" : s.toUpperCase()}</span>
             {section === s && (
               <motion.span
                 layoutId="nav-pill"
@@ -414,7 +404,7 @@ export default function Page() {
         <span className="nav-rule" aria-hidden />
 
         {/* CV and the repo are what a recruiter reaches for first, and both
-            used to be several clicks deep on Contact. */}
+            used to be several clicks deep on the old Contact page. */}
         <div className="nav-utils">
           <button
             className="nav-icon"
@@ -459,11 +449,10 @@ export default function Page() {
             <div className="stage-inner">
               {/* The decode holds until the preloader is out of the way, or it
                   plays behind it and is over before anyone sees it. */}
-              {s === "home" && <HomeSection start={!booting} onExplore={() => goTo("work")} />}
+              {s === "home" && <HomeSection start={!booting} />}
               {s === "work" && <WorkSection />}
               {s === "lab" && <LabSection />}
-              {s === "about" && <AboutSection human={human} gen={morphGen} onFlip={flip} />}
-              {s === "contact" && <ContactSection onMood={handleMood} />}
+              {s === "about" && <AboutSection human={human} onFlip={flip} onMood={handleMood} />}
             </div>
           </section>
         ))}

@@ -54,13 +54,28 @@ export type BulletProps = {
   art?: string;
   active: boolean;
   onActivate: () => void;
-  onOpen: () => void;
+  /** Opens the item's detail page. Without it the line is plain text — no
+      button, no arrow (Experience, for now). */
+  onOpen?: () => void;
   /** Read after the sentence by screen readers, e.g. "details: LLM Cost Governance". */
   detail?: string;
 };
 
 export default function WorkBullet({ text, art, active, onActivate, onOpen, detail }: BulletProps) {
   const Icon = (art && ART[art]) || Sparkles;
+
+  if (!onOpen) {
+    return (
+      <div className="wbullet wbullet--static" data-active={active || undefined} onMouseEnter={onActivate}>
+        <span className="wbullet-icon" aria-hidden>
+          <Icon size={18} strokeWidth={1.6} />
+        </span>
+        <span className="wbullet-text">
+          <RichText text={text} />
+        </span>
+      </div>
+    );
+  }
 
   return (
     <button

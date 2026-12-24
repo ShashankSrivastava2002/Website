@@ -6,6 +6,9 @@ import { work } from "@/lib/content";
 import { EASE, STAGE } from "@/lib/motion";
 import { useReadingLine } from "@/lib/use-reading-line";
 import WorkBullet from "@/components/work-card";
+/* Detail pages for Experience are switched off for now — see the commented
+   CaseStudyDialog below. `study()` still builds them, so turning them back on
+   is uncommenting the three marked spots. */
 import CaseStudyDialog, {
   CsChips,
   CsLead,
@@ -138,7 +141,8 @@ const bulletOf = (a: Area) => ("bullet" in a ? (a.bullet as string) : undefined)
  * it directly.
  */
 export default function WorkSection() {
-  const [open, setOpen] = useState<number | null>(null);
+  // DETAIL PAGES (1/3) — uncomment to bring back the Experience detail popup.
+  // const [open, setOpen] = useState<number | null>(null);
   const [active, setActive] = useState(0);
   const [company, setCompany] = useState(0);
   const column = useRef<HTMLDivElement>(null);
@@ -160,9 +164,9 @@ export default function WorkSection() {
     <div className="page page--flush page--split">
       <div className="md">
         <nav className="md-rail" aria-label="Companies">
-          <div className="md-rail-head" aria-hidden>
-            <span>CAREER</span>
-            <b>{String(work.companies.length).padStart(2, "0")}</b>
+          <div className="md-rail-head md-rail-head--title">
+            <h2 className="md-rail-title">Experience</h2>
+            <b aria-hidden>{String(work.companies.length).padStart(2, "0")}</b>
           </div>
           {work.companies.map((c, ci) => (
             <button
@@ -213,7 +217,8 @@ export default function WorkSection() {
                           detail={t.area.title}
                           active={gi === active}
                           onActivate={() => setActive(gi)}
-                          onOpen={() => setOpen(gi)}
+                          // DETAIL PAGES (2/3)
+                          // onOpen={() => setOpen(gi)}
                         />
                       </li>
                     );
@@ -225,6 +230,7 @@ export default function WorkSection() {
         </div>
       </div>
 
+      {/* DETAIL PAGES (3/3)
       <CaseStudyDialog
         items={studies}
         open={open}
@@ -232,6 +238,7 @@ export default function WorkSection() {
         onClose={() => setOpen(null)}
         onStep={setOpen}
       />
+      */}
     </div>
   );
 }

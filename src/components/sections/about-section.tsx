@@ -1,146 +1,127 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { about } from "@/lib/content";
+import { Mail, Github, Linkedin, FileText, ArrowUpRight, GraduationCap } from "lucide-react";
+import { about, contact, work, type Mood } from "@/lib/content";
 import { EASE, STAGE, bodyDelay } from "@/lib/motion";
-import { SectionIntro } from "./work-section";
-import Scramble from "@/components/scramble";
 import Medallions from "@/components/medallions";
-import { MORPH_DURATION } from "@/components/robot/poses";
 
-/** Corrupted characters used while the headline swaps identity. */
-const NOISE = "▚▞█▓▒░/\\<>_|#%&@";
-
-/**
- * Glitches `text` into place: for the first stretch of the transition the
- * characters are replaced with noise, then they resolve left-to-right.
- */
-function GlitchText({ text, trigger }: { text: string; trigger: number }) {
-  const [shown, setShown] = useState(text);
-  const raf = useRef(0);
-
-  useEffect(() => {
-    const start = performance.now();
-    const DURATION = 620;
-
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / DURATION);
-      const locked = Math.floor(p * text.length * 1.3);
-      let out = "";
-      for (let i = 0; i < text.length; i++) {
-        if (i < locked || text[i] === " ") out += text[i];
-        else out += NOISE[Math.floor(Math.random() * NOISE.length)];
-      }
-      setShown(out);
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-      else setShown(text);
-    };
-
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
-  }, [text, trigger]);
-
-  return <>{shown}</>;
-}
+const ICONS = {
+  mail: Mail,
+  github: Github,
+  linkedin: Linkedin,
+  file: FileText,
+} as const;
 
 /**
- * `human` and `gen` are owned by the page, because the 3D stage morphs at the
- * same moment this copy does — they have to flip off one clock, not two.
+ * About, with Contact folded in: one card with education and how to reach
+ * him — nothing else. The figure (and its robot-to-human flip) stands in the
+ * left column; the bubbles around it are links.
+ *
+ * `human` is owned by the page, because the 3D stage reads it too.
  */
 export default function AboutSection({
   human,
-  gen,
   onFlip,
+  onMood,
 }: {
   human: boolean;
-  gen: number;
   onFlip: () => void;
+  onMood: (m: Mood) => void;
 }) {
-  const identity = human ? about.human : about.ai;
+  const edu = work.education[0];
+  const reveal = (i: number) => ({
+    initial: { opacity: 0, y: 22 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.15 },
+    transition: { duration: STAGE.duration, ease: EASE, delay: bodyDelay(i) },
+  });
 
   return (
     <div className="page">
-      <SectionIntro index="03" label="ABOUT" text={about.intro} />
+      {/* Titled like Experience and Projects: the name left, the nav index right. */}
+      <div className="md-rail-head md-rail-head--title about-title">
+        <h2 className="md-rail-title">About</h2>
+        <b aria-hidden>04</b>
+      </div>
 
       <div className="about-grid">
         {/* ----------------------- badges ----------------------- */}
         {/* The figure itself is the 3D stage behind this column — the robot
-            dissolves into the human model there. Only the badges live here. */}
+            dissolves into the human model there. The column is as tall as the
+            card stack now, so the badges and the flip control ride in a
+            sticky, screen-high frame that stays with the fixed figure. */}
         <div className="about-figure">
-          {/* The 3D figure renders in the layer behind this column; this is the
-              hit area that triggers the identity flip. */}
-          <button
-            className="figure-hit"
-            onClick={onFlip}
-            aria-label={human ? "Switch back to the robot" : "Switch to the human"}
-          >
-            <span className="figure-hint">
-              {human ? "TAP TO RETURN" : "TAP TO REVEAL"}
-            </span>
-          </button>
+          <div className="about-figure-stick">
+            {/* The 3D figure renders in the layer behind this column; this is
+                the hit area that triggers the identity flip. */}
+            <button
+              className="figure-hit"
+              onClick={onFlip}
+              aria-label={human ? "Switch back to the robot" : "Switch to the human"}
+            >
+              <span className="figure-hint">
+                {human ? "TAP TO RETURN" : "TAP TO REVEAL"}
+              </span>
+            </button>
 
-          <Medallions items={about.badges} />
+            <Medallions items={about.badges} />
+          </div>
         </div>
 
-        {/* --------------------------- copy --------------------------- */}
-        <motion.div
-          className="about-card"
-          initial={{ opacity: 0, y: 22 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: STAGE.duration, ease: EASE, delay: bodyDelay(1) }}
-        >
-          {/* Grows with its content — the page scrolls, not the card. */}
-          <div className="about-card-body">
-            <h2 className="about-mark" data-human={human}>
-              <GlitchText text={identity.name} trigger={gen} />
-            </h2>
-            <p className="about-role">{identity.role}</p>
-            <p className="about-bio">{identity.bio}</p>
-
-            <div className="panel-head panel-head--flush">
-              <span>BY THE NUMBERS</span>
-              <b>{String(about.stats.length).padStart(2, "0")}</b>
-            </div>
-
-            <div className="stats">
-              {about.stats.map((s, i) => (
-                <div className="stat" key={s.label}>
-                  <span className="stat-value">
-                    {/* keying on `gen` restarts the scramble on every morph */}
-                    {/* Timed off the 3D swap's own duration so the figures land
-                        as the figure resolves, rather than on their own clock. */}
-                    <Scramble
-                      key={gen}
-                      value={s.value}
-                      duration={MORPH_DURATION * 1000 * (0.72 + i * 0.09)}
-                    />
-                  </span>
-                  <span className="stat-label">{s.label}</span>
+        <div className="about-stack">
+          {/* One card: education, then how to get in touch.
+              id="contact" keeps old /#contact links landing here. */}
+          <motion.div className="about-card about-contact" id="contact" {...reveal(1)}>
+            {/* ----------------------- education ----------------------- */}
+            <section className="about-sub" aria-labelledby="about-edu">
+              <div className="panel-head panel-head--flush">
+                <span id="about-edu">EDUCATION</span>
+              </div>
+              <div className="edu">
+                <span className="edu-icon" aria-hidden>
+                  <GraduationCap size={20} />
+                </span>
+                <div className="edu-text">
+                  <b>{edu.title}</b>
+                  <span>{edu.company}</span>
                 </div>
-              ))}
-            </div>
+                <span className="edu-period">{edu.period}</span>
+              </div>
+            </section>
 
-            <div className="manifesto">
-              <span className="manifesto-label">MANIFESTO</span>
-              <p>{about.manifesto}</p>
-            </div>
-          </div>
+            {/* ------------------------ contact ------------------------ */}
+            <section className="about-sub" aria-labelledby="about-contact">
+              <div className="panel-head panel-head--flush">
+                <span id="about-contact">GET IN TOUCH</span>
+              </div>
 
-          {/* /colophon and /privacy existed with nothing on the site linking to
-              them; the card's footer is where a reader looks for that. */}
-          <footer className="about-foot">
-            <span>APPLIED AI · PRODUCTION SCALE</span>
-            <span>© {new Date().getFullYear()} SHASHANK SRIVASTAVA</span>
-            <nav className="about-foot-links" aria-label="Site information">
-              <Link href="/colophon">COLOPHON</Link>
-              <Link href="/privacy">PRIVACY</Link>
-            </nav>
-          </footer>
-        </motion.div>
+              <ul className="links">
+                {contact.links.map((l) => {
+                  const Icon = ICONS[l.icon as keyof typeof ICONS];
+                  return (
+                    <li key={l.label}>
+                      <a
+                        href={l.href}
+                        target={l.href.startsWith("http") || l.href.endsWith(".pdf") ? "_blank" : undefined}
+                        rel="noreferrer"
+                        onMouseEnter={() => onMood("listening")}
+                        onMouseLeave={() => onMood("idle")}
+                      >
+                        <span className="link-icon"><Icon size={16} /></span>
+                        <span className="link-text">
+                          <b>{l.label}</b>
+                          <em>{l.value}</em>
+                        </span>
+                        <ArrowUpRight size={14} className="link-out" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

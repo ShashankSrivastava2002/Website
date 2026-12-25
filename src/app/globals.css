@@ -2044,17 +2044,41 @@ body::before {
    overlapped the column's last card by about 23x26px. On those two the card
    folds to its artwork and opens again on hover or focus, so the link is
    still there and nothing sits on top of the content. */
-[data-section="work"] .nowplaying:not(:hover):not(:focus-visible),
-[data-section="lab"] .nowplaying:not(:hover):not(:focus-visible),
-[data-section="about"] .nowplaying:not(:hover):not(:focus-visible) {
+[data-section="work"] .nowplaying:not(:hover):not(:focus-within),
+[data-section="lab"] .nowplaying:not(:hover):not(:focus-within),
+[data-section="about"] .nowplaying:not(:hover):not(:focus-within) {
   gap: 0;
   padding: 7px;
 }
 
-[data-section="work"] .nowplaying:not(:hover):not(:focus-visible) .np-text,
-[data-section="lab"] .nowplaying:not(:hover):not(:focus-visible) .np-text,
-[data-section="about"] .nowplaying:not(:hover):not(:focus-visible) .np-text {
+[data-section="work"] .nowplaying:not(:hover):not(:focus-within) .np-text,
+[data-section="lab"] .nowplaying:not(:hover):not(:focus-within) .np-text,
+[data-section="about"] .nowplaying:not(:hover):not(:focus-within) .np-text {
   display: none;
+}
+
+/* Where the card is folded, it unfolds leftwards: title first, thumbnail
+   last. Unfolding the other way slid the thumbnail out from under the
+   pointer that had just come to press it, and the press landed on the
+   title (which opens the player) instead of play / pause. The padding
+   mirrors the base card's so the thumbnail holds still within 2px. */
+[data-section="work"] .nowplaying,
+[data-section="lab"] .nowplaying,
+[data-section="about"] .nowplaying {
+  flex-direction: row-reverse;
+  padding: 9px 9px 9px 16px;
+}
+
+[data-section="work"] .nowplaying .np-text,
+[data-section="lab"] .nowplaying .np-text,
+[data-section="about"] .nowplaying .np-text {
+  text-align: right;
+}
+
+[data-section="work"] .nowplaying .np-label,
+[data-section="lab"] .nowplaying .np-label,
+[data-section="about"] .nowplaying .np-label {
+  justify-content: flex-end;
 }
 
 /* Phones. On Home the chat dock spans the bottom edge and the card sat on
@@ -2065,14 +2089,14 @@ body::before {
     display: none;
   }
 
-  .nowplaying:not(:focus-visible) {
+  .nowplaying:not(:focus-within) {
     right: 16px;
     bottom: 16px;
     gap: 0;
     padding: 7px;
   }
 
-  .nowplaying:not(:focus-visible) .np-text {
+  .nowplaying:not(:focus-within) .np-text {
     display: none;
   }
 }
@@ -2140,6 +2164,232 @@ body::before {
   font-style: normal;
   font-size: var(--text-small);
   color: var(--muted);
+}
+
+/* ---------------------- music player ---------------------- */
+
+/* The card above is a <button> now (it opens the player), so it drops the
+   UA button look. Both halves carry `hidden`, which loses to the display
+   rules above without this. */
+.nowplaying {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nowplaying[hidden] {
+  display: none;
+}
+
+/* The two halves of the card. Tailwind's preflight already strips the
+   button chrome; these only set the cursor and layout. */
+.np-art-btn,
+.np-open {
+  display: block;
+  flex: none;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+}
+
+.np-art-btn {
+  position: relative;
+  border-radius: 9px;
+}
+
+.np-art-btn:focus-visible,
+.np-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+
+/* Play / pause sits on the artwork: faint at rest, clear on hover, and
+   always shown while paused mid-song so it reads as a button. */
+.np-art-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #fff;
+  background: rgba(10, 14, 18, 0.38);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+
+.np-art-btn:hover .np-art-icon,
+.np-art-btn:focus-visible .np-art-icon,
+.nowplaying[data-state="paused"] .np-art-icon {
+  opacity: 1;
+}
+
+.np-art-icon svg {
+  fill: currentColor;
+}
+
+/* Inside its button the tile is no longer a flex item, so it needs to be a
+   block for its 40px size to count; as an inline span it collapsed to 0. */
+.np-art {
+  display: block;
+}
+
+img.np-art {
+  object-fit: cover;
+}
+
+/* Song titles off YouTube run long; one line, ellipsis. */
+.np-text b,
+.np-text em,
+.np-meta b,
+.np-meta em {
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nowplaying[data-state="paused"] .np-label i,
+.np-panel[data-state="paused"] .np-label i {
+  animation-play-state: paused;
+}
+
+/* Opened player. YouTube requires its player to be visible at 200x200 or
+   more while it plays, which sets the panel's width. */
+.np-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  z-index: var(--z-float);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.22s var(--ease),
+    transform 0.22s var(--ease),
+    visibility 0s linear 0s;
+  width: 226px;
+  display: grid;
+  gap: 10px;
+  padding: 10px 13px 12px;
+  border-radius: var(--radius-card);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Closed, the panel is invisible rather than removed: the YouTube iframe
+   inside it has to stay in the page for the music to keep going. */
+.np-panel[data-open="false"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.96);
+  transition:
+    opacity 0.18s var(--ease),
+    transform 0.18s var(--ease),
+    visibility 0s linear 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-panel,
+  .np-panel[data-open="false"] {
+    transition: none;
+    transform: none;
+  }
+}
+
+.np-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.np-video {
+  width: 200px;
+  height: 200px;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: #000;
+}
+
+.np-video iframe {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+
+.np-meta {
+  display: grid;
+  gap: 1px;
+}
+
+.np-meta b {
+  max-width: 200px;
+  font-family: var(--mono);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.np-meta em {
+  max-width: 200px;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.np-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.np-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.np-btn:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.np-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.np-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.np-btn-main {
+  width: 38px;
+  height: 38px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.np-btn-main:hover {
+  background: var(--accent);
+  color: #fff;
+  filter: brightness(1.1);
+}
+
+@media (max-width: 768px) {
+  .np-panel {
+    right: 16px;
+    bottom: 16px;
+  }
 }
 
 /* ---------------------- utility cluster ---------------------- */
@@ -4513,16 +4763,11 @@ body[data-away="true"] .ambient-b {
 }
 
 
-/* The now-playing card sits fixed in the bottom-right corner; on Experience
-   and Projects the reading column runs under it at every width, and even
-   folded it covered the end of a bullet line. It is decoration, so it steps
-   out on those two sections. */
-[data-section="work"] .nowplaying,
-[data-section="lab"] .nowplaying {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
+/* The now-playing card used to step out on Experience and Projects, where
+   the reading column runs under the corner. It is the music player now, and
+   has to be reachable from every section, so there it stays folded to its
+   thumbnail (play / pause) and unfolds on hover — see the fold rules under
+   "now playing". */
 
 /* Legibility floor (responsive pass): the rail's dates and roles, and the
    bubble captions, were the last text under 11px. The bubbles grow a little
@@ -4566,34 +4811,42 @@ body[data-away="true"] .ambient-b {
   }
 }
 
-/* About on a single column: the figure is not shown below 1100px, so the
-   bubbles no longer need a figure-sized stage to scatter across — they
-   become one centred row above the card. Drag still works (translate). */
+/* About on a single column: the bubbles orbit the figure as on desktop,
+   laid over its stage (.figure-hit, same height). The figure stands centred,
+   so each side's bubbles are pinned to that side's edge — their desktop
+   percentages put them on the figure's hands at phone widths — and keep
+   their desktop heights. Drag still works (--dx / --dy). */
 @media (max-width: 1100px) {
   .about-figure {
     min-height: 0;
   }
 
   .about-figure-stick {
+    position: relative;
     height: auto;
   }
 
   .about-figure .badges {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    padding: 6px 0 4px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: clamp(320px, calc(100svh - 300px), 560px);
+    --bubble: 76px;
   }
 
   .about-figure .medallion {
-    position: relative;
-    left: auto;
-    top: auto;
-    translate: var(--dx, 0px) var(--dy, 0px);
-    width: 76px;
-    height: 76px;
+    width: var(--bubble);
+    height: var(--bubble);
+  }
+
+  .about-figure .medallion[data-side="left"] {
+    left: calc(var(--bubble) / 2 + 2px);
+  }
+
+  .about-figure .medallion[data-side="right"] {
+    left: calc(100% - var(--bubble) / 2 - 2px);
   }
 
   .about-figure .medallion-label {
@@ -4617,15 +4870,9 @@ body[data-away="true"] .ambient-b {
 }
 
 
-/* Single column: only Home has a free corner for the now-playing card. On
-   About it sat on the Email link's arrow. */
-@media (max-width: 1100px) {
-  [data-section="about"] .nowplaying {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-}
+/* Single column: the card used to step out on About here (it sat on the
+   Email link's arrow). As the music player it stays, folded to its
+   thumbnail like on Experience and Projects. */
 
 
 /* ------------------------- phones: lighter ------------------------- */
@@ -4769,5 +5016,52 @@ body[data-away="true"] .ambient-b {
 
   [data-section] .nowplaying .np-text {
     display: none;
+  }
+
+  /* Once music has started the title shows beside the thumbnail, to its
+     left, so the thumbnail stays put in the corner on every section. */
+  [data-section] .nowplaying {
+    flex-direction: row-reverse;
+  }
+
+  [data-section] .nowplaying[data-started] {
+    gap: 10px;
+    padding: 7px 7px 7px 14px;
+  }
+
+  [data-section] .nowplaying[data-started] .np-text {
+    display: grid;
+    text-align: right;
+  }
+
+  [data-section] .nowplaying[data-started] .np-label {
+    justify-content: flex-end;
+  }
+
+  [data-section] .nowplaying[data-started] .np-text b,
+  [data-section] .nowplaying[data-started] .np-text em {
+    max-width: 120px;
+  }
+
+  [data-section] .nowplaying[hidden] {
+    display: none;
+  }
+}
+
+
+/* Small phones: smaller bubbles, so they clear the figure's hands. */
+@media (max-width: 420px) {
+  .about-figure .badges {
+    --bubble: 64px;
+  }
+
+  .about-figure .medallion-value svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .about-figure .medallion-label {
+    font-size: 11px;
+    letter-spacing: 0;
   }
 }

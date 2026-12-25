@@ -57,16 +57,6 @@ export const bootLines = [
   "SHASH ONLINE",
 ];
 
-export const nowPlaying = {
-  title: "Kashmir",
-  artist: "Led Zeppelin",
-  /* Was the bare music.apple.com home page, so the card looked like it
-     opened the track and dropped you on a storefront. A search for the
-     track is the closest honest link without a catalogue id. */
-  href: "https://music.apple.com/search?term=Kashmir%20Led%20Zeppelin",
-};
-
-
 /**
  * Experience, company-wise.
  *

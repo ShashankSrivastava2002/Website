@@ -73,6 +73,9 @@ export default function Medallions({ items }: { items: Medallion[] }) {
         const external = link?.href.startsWith("http");
         const shared = {
           className: "medallion",
+          /* Which side of the figure it sits on; narrow screens pin each
+             side to its edge of the stage. */
+          "data-side": m.x < 50 ? "left" : "right",
           style: {
             "--i": i,
             "--x": `${m.x}%`,

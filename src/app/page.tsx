@@ -13,7 +13,7 @@ import HomeSection from "@/components/sections/home-section";
 import WorkSection from "@/components/sections/work-section";
 import LabSection from "@/components/sections/lab-section";
 import AboutSection from "@/components/sections/about-section";
-import { NowPlaying } from "@/components/floating-ui";
+import { MusicPlayer } from "@/components/floating-ui";
 import { sections, sectionLabels, contact, type Section, type Mood } from "@/lib/content";
 import type { Pose } from "@/components/robot/poses";
 import { fitToBand, type Fit } from "@/components/robot/fit";
@@ -627,7 +627,7 @@ export default function Page() {
         <span className="chat-fab-label">Ask shash</span>
       </button>
 
-      <NowPlaying />
+      <MusicPlayer />
 
       {/* The utility cluster (quality / mute / pause / feedback / more) used to
           sit at 22,20 — bottom-left, over the first column of every inner

@@ -1,8 +1,203 @@
-remove inspect
-reflective
+remove. this line : 500K+
+docs processed
+99%
+classification accuracy
+3
+clouds in production
 
-thinsg to do: 
-- change the outfit of micheal (funky type)
-- chaneg compexetion of michael as a bit dark (indian) and give him a spec and hairs(if possible else fine)
-- the Ybot is wobbling (head is shaking very unevenly) when the cursor goes on corner  , like it going to fall , make it clean.
--  
+wiht something bettter
+
+
+- on exopericne page in place of CAREER witte a bit bigger it 
+and that of projects page replace the index text with Projects a bit bigger and keep the 
+
+- merge About and contact pages , on about show Educational info , working in gururgam , and contact detaisl 
+
+
+
+on about page increasre hte Size of 03 / ABOUT as that of expeiecne and projects and for the expeoince and porject sue the font type that is being use for About. 
+
+- Make a clear educaiton subsection there not the `The one who actually writes the code. Two years building agent frameworks, document pipelines, and vision systems that run in production across three clouds — and the reason there's an archive for me to keep at all` bullshit ( remove it) .
+Replace the bubbles , with Github , linkdin 
+remove Message shash whole section.
+
+
+Home page:
+remove `2024
+shipping production ai since
+8 → 3
+agent steps cut per answer
+4
+services moved to one ai gateway
+Download CV
+See experience`
+
+and also remove download cv and see expeicne buttons
+
+
+
+
+
+
+03 / ABOUT shodul leik ABOUT 04 as that fo experince and projecrs
+on about page show only edution , locaiotn and contact and remove  : 
+`Shashank Srivastava.
+AI DEVELOPER · DELHIVERY · B.TECH ECE, HBTU
+
+BY THE NUMBERS
+03
+2024
+SHIPPING PRODUCTION AI SINCE
+8 → 3
+AGENT STEPS CUT PER ANSWER
+4
+SERVICES MOVED TO ONE AI GATEWAY` and manifesto 
+
+in bubbles also add email and lcoaiton (gurgram)
+
+
+
+
+
+remove these from footers , and merge two boxes of educiton and get in tocuh in one and remove based in eciton
+
+
+remove Open to opportunities part from Get in touch
+the clicking of experince opena a new section that si beirf of that pooitn / expreicne for now commment it (put the code but commnent will use later) stay it in the projects.
+if I click to a expeicne/project it takes me to other detail page on that i cant do backspace/ slice on mouse pad to retrun on back , on back it opens blacnk brower , also fix it
+
+
+
+
+The backgroudn looks very vacent 
+
+
+
+
+
+
+
+
+
+# Neural-network background: how it works, and a prompt to rebuild it
+
+Source on `main`: `script.js` lines 247–373 (the `NEURAL NETWORK BACKGROUND`
+IIFE), the `<canvas id="neural-bg">` in `index.html` (line 25), and the
+`#neural-bg` rule in `styles.css` (line 191).
+
+## How it is built
+
+**Layer.** One full-viewport `<canvas id="neural-bg" aria-hidden="true">`,
+`position: fixed; inset: 0; width/height: 100%; z-index: 1;
+pointer-events: none`. It sits behind the page content and never takes clicks.
+The canvas pixel size is set to `window.innerWidth × innerHeight` on load and
+on every resize, and the nodes are re-created on resize.
+
+**Nodes.** Count = `min(60, floor(width × height / 18000))`, which is about one
+node per 18,000 px², capped at 60. Each node has:
+- position: random anywhere on screen;
+- velocity: `vx`, `vy` each random in ±0.175 px per frame;
+- base radius `r`: random 1–3 px;
+- `phase`: random 0–2π, used for the breathing.
+
+**Each frame** (`requestAnimationFrame`, clear the whole canvas first):
+1. **Move.** `x += vx`, `y += vy`. A node that leaves the screen edge bounces:
+   its velocity component flips sign.
+2. **Breathe.** Drawn radius = `r + sin(time × 0.002 + phase) × 0.5`.
+3. **Cursor pull.** If the cursor is within 200 px, the node drifts toward it
+   by 0.2% of the distance per frame (`x += dx × 0.002`).
+4. **Links between nodes.** For every pair closer than 130 px, draw a 0.6 px
+   line, alpha `(1 − dist/130) × 0.2`, so links fade out with distance.
+5. **Links to the cursor.** Every node within 160 px of the cursor gets a
+   0.7 px line to it, alpha `(1 − dist/160) × 0.3`.
+6. **Dots.** Fill each node as a circle at alpha 0.5.
+7. **Pulses** (a "signal" travelling along a link):
+   - **Spawning:** every 350 ms, pick two random nodes; if they are closer than
+     140 px, start a pulse from one to the other with `t = 0`.
+   - **Moving:** each frame `t += 0.02`, so a pulse crosses in about 50 frames
+     (≈0.8 s). Its position is `from + (to − from) × t`.
+   - **Drawing:** a soft halo (radius 4, alpha `0.12 × (1 − t)`) plus a bright
+     core (radius 2, alpha `0.7 × (1 − t)`). The pulse is removed once `t > 1`.
+
+**Colour.** Everything is drawn in the CSS variable `--accent`, read every
+frame with `getComputedStyle(document.documentElement)` and parsed from
+`#rrggbb` into r, g and b. The fallback is `rgb(217,119,6)`. Because it is
+read live, a theme toggle re-colours the network straight away. Only the alpha
+values above change between elements.
+
+**Mouse.** `document` `mousemove` stores `clientX/Y`; `mouseleave` sets them to
+null, which switches off the pull and the cursor links.
+
+**Gaps in the current version** (the prompt below asks for these to be fixed):
+- **Blurry on Retina screens:** the canvas isn't scaled by `devicePixelRatio`.
+- **Ignores reduced motion:** it doesn't check `prefers-reduced-motion`.
+- **Runs in hidden tabs:** it keeps animating when the tab isn't visible.
+- **Recolour work every frame:** `getComputedStyle` runs every frame. That is
+  cheap, but the colour could be cached and re-read on theme change.
+- **Can't be stopped:** there is no teardown, since the code is a fire-and-forget IIFE.
+- **Pulses can be orphaned:** they keep node indices, so a resize that
+  re-creates the nodes can leave a pulse pointing at a node that no longer
+  exists.
+
+---
+
+## Prompt
+
+> Build an animated "neural network" background as a single full-viewport
+> `<canvas>`: fixed position, behind all content, `pointer-events: none`,
+> `aria-hidden="true"`. Use plain Canvas 2D with no libraries.
+>
+> **Nodes:** create `min(60, floor(viewportArea / 18000))` nodes at random
+> positions. Give each a random velocity in ±0.175 px/frame on each axis, a
+> base radius of 1–3 px, and a random phase. Each frame, move every node by
+> its velocity, and bounce it off the viewport edges by flipping the velocity
+> component. Let the radius breathe: `r + sin(t·0.002 + phase)·0.5`.
+>
+> **Links:** connect every pair of nodes closer than 130 px with a 0.6 px
+> line at alpha `(1 − d/130)·0.2`. Draw nodes as filled circles at alpha 0.5,
+> on top of the lines.
+>
+> **Cursor:** track the pointer, and clear it on `mouseleave`.
+> - Nodes within 200 px drift toward the cursor by 0.2% of the distance per
+>   frame.
+> - Nodes within 160 px get a 0.7 px line to the cursor at alpha
+>   `(1 − d/160)·0.3`.
+>
+> **Pulses:** every 350 ms, pick two random nodes. If they are closer than
+> 140 px, send a pulse from one to the other: advance `t` by 0.02 per frame,
+> place it at `lerp(from, to, t)`, and remove it when `t > 1`. Draw each pulse
+> as a halo (r 4, alpha `0.12·(1 − t)`) under a core (r 2, alpha
+> `0.7·(1 − t)`). Store node references, not indices, so a resize cannot
+> orphan a pulse.
+>
+> **Colour:** draw everything in the CSS custom property `--accent`, parsed
+> from hex. Cache it, and re-read it when the theme changes, so the network
+> follows the site's theme. Vary only alpha between elements.
+>
+> **Quality and behaviour:**
+> - Size the canvas to `innerWidth × innerHeight × devicePixelRatio` (cap
+>   2), scaled back with `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)`.
+> - On resize, rebuild the nodes (debounced) and clear the pulses.
+> - Pause the loop when `document.hidden`.
+> - Under `prefers-reduced-motion: reduce`, draw one static frame (nodes and
+>   links, no drift, no breathing, no pulses) and don't animate.
+> - Expose `start()` and `destroy()`, which cancels the rAF and removes the
+>   listeners.
+>
+> For React or Next.js, wrap it in a client component that mounts the canvas
+> and runs the loop in a `useEffect` with cleanup.
+>
+> Keep the look subtle: a faint, slowly drifting constellation that reacts
+> gently to the cursor. Never let it compete with the text above it.
+
+
+
+
+
+The bot should a Bye when scrlling up and should lazy vanish and whrn it coems at about it shoudl come from. top like it came back. how about it?
+
+on phone screen the about page persona is not comming and working very poorly the whole UI
+
+make more dots on the pages ( only a bit , still very vacnent)
+
+remove resume

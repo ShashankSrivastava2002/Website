@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Mail, Github, Linkedin, FileText, ArrowUpRight, GraduationCap } from "lucide-react";
+import { Mail, Github, Linkedin, ArrowUpRight, GraduationCap } from "lucide-react";
 import { about, contact, work, type Mood } from "@/lib/content";
 import { EASE, STAGE, bodyDelay } from "@/lib/motion";
 import Medallions from "@/components/medallions";
@@ -10,7 +10,6 @@ const ICONS = {
   mail: Mail,
   github: Github,
   linkedin: Linkedin,
-  file: FileText,
 } as const;
 
 /**
@@ -103,7 +102,7 @@ export default function AboutSection({
                     <li key={l.label}>
                       <a
                         href={l.href}
-                        target={l.href.startsWith("http") || l.href.endsWith(".pdf") ? "_blank" : undefined}
+                        target={l.href.startsWith("http") ? "_blank" : undefined}
                         rel="noreferrer"
                         onMouseEnter={() => onMood("listening")}
                         onMouseLeave={() => onMood("idle")}

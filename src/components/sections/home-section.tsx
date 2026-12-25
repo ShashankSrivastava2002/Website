@@ -7,9 +7,8 @@ import { brief } from "@/lib/content";
 /**
  * Home is the name, the brief, the assistant and the figure.
  *
- * The brief is just where he is: a location pin and the city. The CV is in
- * the nav. The chat dock and the figure are fixed layers owned by the
- * page.
+ * The brief is just where he is: a location pin and the city. The chat dock
+ * and the figure are fixed layers owned by the page.
  */
 export default function HomeSection({ start = true }: { start?: boolean }) {
   return (

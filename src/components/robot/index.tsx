@@ -13,8 +13,10 @@ import { useCharacters } from "./characters";
 import { HOME_CYCLE, MORPH_DURATION, type Pose } from "./poses";
 import { applyDissolve, makeDissolveUniforms, setDissolveActive } from "./dissolve";
 import { Spring } from "./spring";
+import { FIGURE_HEIGHT, FLOOR_Y, RIG_SCALE, RIG_Y, type Fit } from "./fit";
 
 export type { Pose } from "./poses";
+export type { Fit } from "./fit";
 
 /** Bundled offline HDRI — no CDN fetch, real reflections on the plating. */
 const studio = import("@pmndrs/assets/hdri/studio.exr").then((m) => m.default);
@@ -71,8 +73,9 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
  *
  * FLOOR_Y sits just above the floor shadow plane at -1.45.
  */
-const FIGURE_HEIGHT = 2.5;
-const FLOOR_Y = -1.42;
+/* Sizes, the floor and the narrow-screen fit live in ./fit — a module with
+   no three.js in it, so the page can measure and fit without loading this
+   bundle. */
 
 /**
  * The identity swap.
@@ -313,6 +316,7 @@ function Scene({
   morph,
   startX,
   offsetX,
+  fit,
   tumbleGen,
   danceGen,
 }: {
@@ -321,6 +325,7 @@ function Scene({
   morph: number;
   startX: number;
   offsetX: number;
+  fit: Fit | null;
   tumbleGen: number;
   danceGen: number;
 }) {
@@ -338,9 +343,16 @@ function Scene({
      animated page. It walks there instead. */
   const rigRef = useRef<THREE.Group>(null);
   const slide = useRef(new Spring(offsetX, 22, 0.72));
+  /* Size and height ride springs too, so moving between sections whose free
+     band differs (Home's gap above the chat, About's stage) glides. */
+  const size = useRef(new Spring(fit?.scale ?? RIG_SCALE, 22, 0.9));
+  const lift = useRef(new Spring(fit?.y ?? RIG_Y, 22, 0.9));
   useFrame((_, dt) => {
     if (rigRef.current) {
-      rigRef.current.position.x = slide.current.step(offsetX, Math.min(dt, 0.05));
+      const d = Math.min(dt, 0.05);
+      rigRef.current.position.x = slide.current.step(offsetX, d);
+      rigRef.current.position.y = lift.current.step(fit?.y ?? RIG_Y, d);
+      rigRef.current.scale.setScalar(size.current.step(fit?.scale ?? RIG_SCALE, d));
     }
   });
 
@@ -374,7 +386,7 @@ function Scene({
 
       {/* Raised from -0.62: the bottom ticker now occupies the last ~30px of
           the viewport and the boots were crowding it. */}
-      <group ref={rigRef} scale={0.72} position={[offsetX, -0.5, 0]}>
+      <group ref={rigRef} scale={fit?.scale ?? RIG_SCALE} position={[offsetX, fit?.y ?? RIG_Y, 0]}>
         <group ref={tumbleRef}>
           <group ref={robotRef}>
             <Figure
@@ -445,6 +457,10 @@ export default function RobotStage({
   morph = 0,
   /** false stops the render loop while the layer is hidden */
   running = true,
+  /** size and height override for narrow screens — see fitToBand */
+  fit = null,
+  /** device-pixel-ratio cap; phones pass a lower one */
+  maxDpr = 1.6,
   /** plays the walk-in from off-screen once, on first mount */
   walkIn = false,
   /** shifts the whole rig sideways (About puts it in the left column) */
@@ -459,6 +475,8 @@ export default function RobotStage({
   cycleHome?: boolean;
   morph?: number;
   running?: boolean;
+  fit?: Fit | null;
+  maxDpr?: number;
   walkIn?: boolean;
   offsetX?: number;
   tumbleGen?: number;
@@ -483,7 +501,7 @@ export default function RobotStage({
          a shadow pass and a bloom chain; 1.6 cuts that by ~36% and the figure
          is a glossy black silhouette on a flat field, where the difference is
          very hard to see. Retina still gets sub-pixel detail. */
-      dpr={[1, 1.6]}
+      dpr={[1, maxDpr]}
       /* Experience and Projects hide the layer; while hidden nothing is
          drawn, so the GPU sits idle instead of rendering an invisible figure. */
       frameloop={running ? "always" : "never"}
@@ -500,6 +518,7 @@ export default function RobotStage({
           morph={morph}
           startX={walkIn ? -2.6 : 0}
           offsetX={offsetX}
+          fit={fit}
           tumbleGen={tumbleGen}
           danceGen={danceGen}
         />

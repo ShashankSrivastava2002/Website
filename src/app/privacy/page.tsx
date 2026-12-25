@@ -57,12 +57,6 @@ export default function Privacy() {
           policies.
         </p>
 
-        <h2>Files</h2>
-        <p>
-          The CV is a static PDF served from this site. Downloading it is not
-          logged or counted.
-        </p>
-
         <h2>Hosting</h2>
         <p>
           Like any website, the server that delivers these pages may keep

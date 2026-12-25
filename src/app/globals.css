@@ -43,10 +43,12 @@
 
   /* 8px only exists because a 90px medallion and the now-playing strip need a
      label smaller than anything else on the page. */
-  --text-nano: 8px;
-  --text-micro: 9px;
-  --text-small: 10px;
-  --text-label: 11px;
+  /* Raised for legibility after a responsive pass: at 8-10px the mono
+     labels (dates, roles, captions) were under the 11px floor on phones. */
+  --text-nano: 10px;
+  --text-micro: 10.5px;
+  --text-small: 11.5px;
+  --text-label: 12px;
   --text-body: 13px;
   --text-md: 14px;
   --text-lg: 15px;
@@ -4106,11 +4108,22 @@ body[data-away="true"] .medallion {
   }
 }
 
-/* Below 1100px the figure shows on Home only (page.tsx, FIGURE_ON), so the
-   About flip would morph a figure nobody can see — the control goes with it. */
+/* Below 1100px About gets a stage: a screen-high space at the top of the
+   section where the figure stands (page.tsx fits it into this box), with
+   TAP TO REVEAL under its feet, then the bubbles, then the card. */
 @media (max-width: 1100px) {
+  .about-figure-stick {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
   .figure-hit {
-    display: none;
+    position: relative;
+    inset: auto;
+    height: clamp(320px, calc(100svh - 300px), 560px);
+    justify-content: center;
+    padding-bottom: 4px;
   }
 }
 
@@ -4379,5 +4392,382 @@ a.medallion:focus-visible {
 @media (max-width: 560px) {
   .wbullet--static {
     grid-template-columns: 28px minmax(0, 1fr);
+  }
+}
+
+/* ---------------------- network background ---------------------- */
+
+/* The drifting constellation (components/neural-bg.tsx). Under the figure
+   (z 1) and the page (z 10); never takes a click. */
+.neural-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ------------------------- section glow ------------------------- */
+
+/* Two large, soft pools of colour behind everything, one high on the left and
+   one low on the right, in colours picked per section: teal on Home, blue-teal
+   on Experience, blue on Projects, green on About. The colours are registered
+   properties, so a section change blends them over ~1.6s instead of cutting,
+   the way --accent already does. The pools drift very slowly so the light
+   feels alive; under reduced motion they hold still. */
+@property --glow-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #5fb3a6;
+}
+
+@property --glow-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8fb8d8;
+}
+
+[data-section] {
+  transition:
+    --accent 1.2s var(--ease),
+    --glow-1 1.6s var(--ease),
+    --glow-2 1.6s var(--ease);
+}
+
+[data-section="home"] {
+  --glow-1: #5fb3a6;
+  --glow-2: #8fb8d8;
+}
+
+[data-section="work"] {
+  --glow-1: #5f9fc0;
+  --glow-2: #7cc2b4;
+}
+
+[data-section="lab"] {
+  --glow-1: #7f98d6;
+  --glow-2: #6fb5cf;
+}
+
+[data-section="about"] {
+  --glow-1: #78b48e;
+  --glow-2: #b6cf8a;
+}
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-a,
+.ambient-b {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  opacity: 0.36;
+  will-change: transform;
+}
+
+.ambient-a {
+  top: -28vmax;
+  left: -22vmax;
+  background: radial-gradient(circle, var(--glow-1) 0%, transparent 62%);
+  animation: ambient-drift-a 38s ease-in-out infinite alternate;
+}
+
+.ambient-b {
+  right: -26vmax;
+  bottom: -32vmax;
+  background: radial-gradient(circle, var(--glow-2) 0%, transparent 62%);
+  animation: ambient-drift-b 46s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift-a {
+  to {
+    transform: translate(9vmax, 7vmax) scale(1.08);
+  }
+}
+
+@keyframes ambient-drift-b {
+  to {
+    transform: translate(-8vmax, -6vmax) scale(1.1);
+  }
+}
+
+/* Background tab: stop compositing it, like the grain. */
+body[data-away="true"] .ambient-a,
+body[data-away="true"] .ambient-b {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-a,
+  .ambient-b {
+    animation: none;
+  }
+}
+
+
+/* The now-playing card sits fixed in the bottom-right corner; on Experience
+   and Projects the reading column runs under it at every width, and even
+   folded it covered the end of a bullet line. It is decoration, so it steps
+   out on those two sections. */
+[data-section="work"] .nowplaying,
+[data-section="lab"] .nowplaying {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Legibility floor (responsive pass): the rail's dates and roles, and the
+   bubble captions, were the last text under 11px. The bubbles grow a little
+   so GURUGRAM and LINKEDIN still sit inside the inner ring. */
+.md-tab-role,
+.md-tab-period {
+  font-size: var(--text-small);
+}
+
+.medallion {
+  width: 98px;
+  height: 98px;
+}
+
+.medallion-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* Keep each bubble wholly inside its column at any width — at 320px the
+   12% / 14% ones hung a pixel off the left edge. */
+.medallion {
+  left: clamp(52px, var(--x), calc(100% - 52px));
+}
+
+/* ------------------------ responsive pass ------------------------ */
+
+/* Experience and Projects on a single column: the rail's company / project
+   list and the column's own "SELECTED WORK" head both repeat what the group
+   headers below already say, and pushed the first bullet a screen down. The
+   rail keeps its title (the section heading); the list and the duplicate
+   head step out. */
+@media (max-width: 1100px) {
+  .page--split .md-tab,
+  .page--split .md-detail-inner > .md-rail-head {
+    display: none;
+  }
+
+  .page--split .md-rail-head--title {
+    margin-bottom: 4px;
+  }
+}
+
+/* About on a single column: the figure is not shown below 1100px, so the
+   bubbles no longer need a figure-sized stage to scatter across — they
+   become one centred row above the card. Drag still works (translate). */
+@media (max-width: 1100px) {
+  .about-figure {
+    min-height: 0;
+  }
+
+  .about-figure-stick {
+    height: auto;
+  }
+
+  .about-figure .badges {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px 0 4px;
+  }
+
+  .about-figure .medallion {
+    position: relative;
+    left: auto;
+    top: auto;
+    translate: var(--dx, 0px) var(--dy, 0px);
+    width: 76px;
+    height: 76px;
+  }
+
+  .about-figure .medallion-label {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Project header link: when it wraps, start it on its own line flush left
+   instead of hanging off a 12px indent. */
+.wgroup-role:has(.proj-link) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+}
+
+.wgroup-role .proj-link {
+  margin-left: 0;
+}
+
+
+/* Single column: only Home has a free corner for the now-playing card. On
+   About it sat on the Email link's arrow. */
+@media (max-width: 1100px) {
+  [data-section="about"] .nowplaying {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+
+/* ------------------------- phones: lighter ------------------------- */
+
+/* A phone composites everything on one small GPU. The drifting glow pools
+   are 70vmax layers animated forever, and the cards' backdrop blur re-samples
+   the WebGL figure and the network canvas every frame — behind cards that are
+   already 95% opaque here, so the blur bought nothing visible. Both go. */
+@media (max-width: 768px) {
+  .ambient-a,
+  .ambient-b {
+    animation: none;
+    will-change: auto;
+  }
+
+  .panel,
+  .panel--raised,
+  .about-card,
+  .wbullet[data-active] {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+
+/* ------------------------ phones: folded chat ------------------------ */
+
+/* On a phone the open chat took the bottom quarter of the first screen and
+   the page read as a chat app. There it starts folded into a button in the
+   bottom-left corner (the now-playing button keeps the bottom-right),
+   and opens as a sheet over the bottom of the page. Tablets and laptops keep
+   it open; .chat-fab and .chat-close never show above 768px. */
+.chat-fab,
+.chat-close {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .chat-dock[data-folded] {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 16px;
+  }
+
+  .chat-dock {
+    transition: opacity 0.3s var(--ease), visibility 0.3s, translate 0.3s var(--ease);
+  }
+
+  /* Opening: visible at once (the fade still runs on opacity), so the input
+     can take focus in the same frame. Closing keeps the 0.3s hide. */
+  .chat-dock:not([data-folded]) {
+    transition: opacity 0.3s var(--ease), visibility 0s, translate 0.3s var(--ease);
+  }
+
+  .chat-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--ink-2, #444);
+    cursor: pointer;
+  }
+
+  .chat-fab {
+    position: fixed;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-chrome);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 18px 0 15px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    box-shadow: 0 10px 28px rgba(20, 40, 50, 0.22);
+    cursor: pointer;
+    transition: opacity 0.3s var(--ease), visibility 0.3s, scale 0.3s var(--ease);
+  }
+
+  .chat-fab:active {
+    scale: 0.96;
+  }
+
+  /* Reappearing: visible at once so closing the sheet can hand focus back. */
+  .chat-fab[data-section="home"]:not([data-hidden]) {
+    transition: opacity 0.3s var(--ease), visibility 0s, scale 0.3s var(--ease);
+  }
+
+  /* Home only, like the open chat; and gone while the sheet is up. */
+  .chat-fab[data-hidden],
+  .chat-fab:not([data-section="home"]) {
+    opacity: 0;
+    visibility: hidden;
+    scale: 0.8;
+  }
+}
+
+/* The smallest phones: the button drops its label and becomes a circle. */
+@media (max-width: 360px) {
+  .chat-fab {
+    width: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .chat-fab-label {
+    display: none;
+  }
+}
+
+
+/* Phones keep the now-playing button on every section, folded to its
+   artwork in the bottom-right corner, opposite the chat button on the left.
+   This overrides the earlier rules that hid it on phones and on
+   Experience / Projects / About. */
+@media (max-width: 768px) {
+  [data-section] .nowplaying,
+  [data-section] .nowplaying:not(:focus-visible) {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    gap: 0;
+    padding: 7px;
+  }
+
+  [data-section] .nowplaying .np-text {
+    display: none;
   }
 }

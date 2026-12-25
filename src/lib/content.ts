@@ -474,12 +474,6 @@ export const contact = {
       href: "https://linkedin.com/in/shashank-srivastava-70b62a255",
       icon: "linkedin",
     },
-    {
-      label: "Résumé",
-      value: "shashank-resume.pdf",
-      href: "/shashank-resume.pdf",
-      icon: "file",
-    },
   ],
   goodFor: [
     { key: "AI", text: "Agent frameworks & multi-step LLM orchestration" },

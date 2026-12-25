@@ -75,7 +75,9 @@ export default function NeuralBg({ section }: { section: string }) {
     }
 
     function build() {
-      const count = Math.min(60, Math.floor((w * h) / 18000));
+      // ~40% denser than the reference's 1 per 18000px² / max 60: at that
+      // density the page still read as empty between the sections' content.
+      const count = Math.min(85, Math.floor((w * h) / 12500));
       nodes = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,

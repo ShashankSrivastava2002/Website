@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { EffectComposer, ToneMapping, Noise } from "@react-three/postprocessing";
 import { ToneMappingMode, BlendFunction } from "postprocessing";
@@ -310,6 +310,41 @@ function Tumble({ gen, target }: { gen: number; target: React.RefObject<THREE.Gr
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * Phones: draw at most `fps` times a second. The canvas's own loop is off
+ * there ("never") and this drives it, rendering inside the same animation
+ * frame it decides on. (Asking for a frame with invalidate() instead let the
+ * render slip to the next one and measured at half the intended rate.)
+ * useFrame deltas come from the clock, so every animation keeps real-time
+ * speed — it is only drawn less often.
+ */
+function FrameCap({ fps }: { fps: number }) {
+  const advance = useThree((s) => s.advance);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const step = 1000 / fps;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < step - 2) return;
+      last = t;
+      advance(t);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [fps, advance]);
+  return null;
+}
+
+/** Phone-class screen, read once when the stage mounts (the GL context's
+ *  antialias and shadow setup can't change after creation anyway). */
+function useLite() {
+  const [lite] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches
+  );
+  return lite;
+}
+
 function Scene({
   pose,
   paused,
@@ -319,7 +354,9 @@ function Scene({
   fit,
   tumbleGen,
   danceGen,
+  lite,
 }: {
+  lite: boolean;
   pose: Pose;
   paused: boolean;
   morph: number;
@@ -374,7 +411,7 @@ function Scene({
           with no form in them. A little more ambient and a little less key
           keeps the same contrast without losing the highlight roll-off, which
           is the part that makes chrome read as metal rather than as paint. */}
-      <directionalLight position={[2, 4, 6]} intensity={1.25} castShadow />
+      <directionalLight position={[2, 4, 6]} intensity={1.25} castShadow={!lite} />
       <directionalLight position={[-5, 2, -3]} intensity={0.55} color="#a8d8ff" />
       <pointLight position={[-2.4, 1.2, 3]} intensity={0.45} color="#ffffff" />
       <pointLight position={[2.6, -0.6, 2.4]} intensity={0.32} color="#cfe6ff" />
@@ -439,10 +476,15 @@ function Scene({
          chrome highlights clipped flat and lost the roll-off that reads as
          metal. AgX holds hue through the shoulder. The grain runs last so it
          lands in display space rather than being crushed by the curve. */}
-      <EffectComposer multisampling={0}>
-        <ToneMapping mode={ToneMappingMode.AGX} />
-        <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={0.1} />
-      </EffectComposer>
+      {/* Phones skip the composer: its two full-screen passes cost more than
+          the whole figure. The renderer applies the same AgX curve instead
+          (see the Canvas gl), so colours match; only the grain is lost. */}
+      {!lite && (
+        <EffectComposer multisampling={0}>
+          <ToneMapping mode={ToneMappingMode.AGX} />
+          <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={0.1} />
+        </EffectComposer>
+      )}
     </>
   );
 }
@@ -493,6 +535,10 @@ export default function RobotStage({
   }, [walkIn]);
 
   const active: Pose = !arrived ? "walk" : cycleHome ? cycled : pose;
+  /* Phones get a lighter render: 1x resolution, no antialias, no shadow
+     map, no post-processing, 30fps. The figure is small there and the
+     difference is hard to see; the frame time is not. */
+  const lite = useLite();
 
   return (
     <Canvas
@@ -501,15 +547,19 @@ export default function RobotStage({
          a shadow pass and a bloom chain; 1.6 cuts that by ~36% and the figure
          is a glossy black silhouette on a flat field, where the difference is
          very hard to see. Retina still gets sub-pixel detail. */
-      dpr={[1, maxDpr]}
+      dpr={lite ? 1 : [1, maxDpr]}
       /* Experience and Projects hide the layer; while hidden nothing is
          drawn, so the GPU sits idle instead of rendering an invisible figure. */
-      frameloop={running ? "always" : "never"}
-      shadows
+      frameloop={running && !lite ? "always" : "never"}
+      shadows={!lite}
       camera={{ position: [0, 0.15, 6.2], fov: 34 }}
       /* The composer owns tone mapping now — leaving the renderer's own
          curve on as well would apply it twice. */
-      gl={{ antialias: true, alpha: true, toneMapping: THREE.NoToneMapping }}
+      gl={{
+        antialias: !lite,
+        alpha: true,
+        toneMapping: lite ? THREE.AgXToneMapping : THREE.NoToneMapping,
+      }}
     >
       <Suspense fallback={null}>
         <Scene
@@ -521,8 +571,10 @@ export default function RobotStage({
           fit={fit}
           tumbleGen={tumbleGen}
           danceGen={danceGen}
+          lite={lite}
         />
       </Suspense>
+      {lite && running && <FrameCap fps={30} />}
     </Canvas>
   );
 }

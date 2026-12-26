@@ -91,17 +91,23 @@ export default function NeuralBg({ section }: { section: string }) {
       pulses = [];
     }
 
+    /* Phones draw every other frame (30fps) and step the motion twice as far,
+       so the network moves at the same speed for half the work. */
+    const lite = window.matchMedia("(max-width: 768px)").matches;
+    const speed = lite ? 2 : 1;
+    let frame = 0;
+
     function draw(time: number, animate: boolean) {
       ctx!.clearRect(0, 0, w, h);
 
       if (animate) {
         // Ease toward the section's accent (~0.5s at 60fps).
-        for (let k = 0; k < 3; k++) colour[k] += (target[k] - colour[k]) * 0.08;
+        for (let k = 0; k < 3; k++) colour[k] += (target[k] - colour[k]) * 0.08 * speed;
         colour = [...colour] as RGB;
 
         for (const n of nodes) {
-          n.x += n.vx;
-          n.y += n.vy;
+          n.x += n.vx * speed;
+          n.y += n.vy * speed;
           if (n.x < 0 || n.x > w) n.vx *= -1;
           if (n.y < 0 || n.y > h) n.vy *= -1;
           n.cr = n.r + Math.sin(time * 0.002 + n.phase) * 0.5;
@@ -166,7 +172,7 @@ export default function NeuralBg({ section }: { section: string }) {
       }
       pulses = pulses.filter((p) => p.t <= 1);
       for (const p of pulses) {
-        p.t += 0.02;
+        p.t += 0.02 * speed;
         const x = p.from.x + (p.to.x - p.from.x) * p.t;
         const y = p.from.y + (p.to.y - p.from.y) * p.t;
         const fade = Math.max(0, 1 - p.t);
@@ -182,7 +188,7 @@ export default function NeuralBg({ section }: { section: string }) {
     }
 
     const loop = (time: number) => {
-      draw(time, true);
+      if (!lite || (frame++ & 1) === 0) draw(time, true);
       raf = requestAnimationFrame(loop);
     };
 

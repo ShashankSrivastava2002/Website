@@ -150,6 +150,12 @@ export type FigureProps = {
   look?: boolean;
 };
 
+/** Whether an object and every ancestor are visible. */
+function shownInTree(o: THREE.Object3D | null): boolean {
+  for (let n = o; n; n = n.parent) if (!n.visible) return false;
+  return o !== null;
+}
+
 export default function Figure({
   character,
   pose,
@@ -350,6 +356,12 @@ export default function Figure({
     const d = Math.min(delta, 0.05);
     rig.mixer.timeScale = paused ? 0 : 1;
     if (paused) return;
+    /* Hidden (the human until the About reveal, the robot after it): skip
+       the whole update. Both rigs used to run their mixer and IK every frame,
+       doubling the CPU cost for a figure that is not drawn. The morph shows a
+       figure a frame before its dissolve lets any of it through, so the one
+       stale frame is never seen. */
+    if (!shownInTree(root.current)) return;
     // Single clock: the pointer is eased from the render loop, not its own rAF.
     easePointer(pointer.current, d);
 

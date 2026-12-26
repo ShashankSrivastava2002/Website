@@ -5065,3 +5065,37 @@ body[data-away="true"] .ambient-b {
     letter-spacing: 0;
   }
 }
+
+/* ------------------- phones: no frosted glass ------------------- */
+
+/* Every frosted surface re-blurs the two live canvases behind it (robot and
+   network) on every frame they change — on a phone GPU the blur cost more
+   than the drawing. Below 768px the glass goes solid: blur off, and the fill
+   made opaque enough that nothing behind it competes with the text. */
+@media (max-width: 768px) {
+  :root {
+    --glass-fill: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.96),
+      rgba(255, 255, 255, 0.9) 46%,
+      rgba(255, 255, 255, 0.94)
+    );
+    --glass-blur: none;
+  }
+
+  .nav,
+  .brief,
+  .chat-dock .chat,
+  .chat-input,
+  .chip,
+  .btn,
+  .panel,
+  .about-card,
+  .figure-hint,
+  .medallion,
+  .nowplaying,
+  .np-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
